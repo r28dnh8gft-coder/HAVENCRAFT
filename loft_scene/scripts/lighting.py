@@ -143,13 +143,13 @@ def cameras():
         look_cam("CAM_02_Living", (2.3, 0.55, 1.15), (2.3, 6.0, 1.0), lens=24, shift_y=-0.03, coll=coll),
         look_cam("CAM_03_Dining", (0.6, 5.3, 1.45), (6.8, 1.2, 1.1), lens=22, shift_y=-0.05, coll=coll),
         # close-ups for marketing
-        look_cam("CAM_04_Armchair", (2.75, 2.05, 0.95), (3.85, 3.0, 0.45), lens=42, coll=coll, level=False,
-                 dof=(1.45, 4.0)),
+        look_cam("CAM_04_Armchair", (2.35, 1.55, 1.15), (3.7, 3.05, 0.5), lens=32, coll=coll, level=False,
+                 dof=(2.1, 4.0)),
         look_cam("CAM_05_SofaDetail", (1.85, 2.75, 1.05), (2.8, 4.7, 0.6), lens=38, coll=coll, level=False,
                  dof=(2.2, 4.0)),
-        look_cam("CAM_06_DiningDetail", (4.75, 2.35, 1.3), (6.3, 3.9, 0.85), lens=32, coll=coll, level=False,
-                 dof=(2.2, 5.6)),
-        look_cam("CAM_07_Console", (6.05, 1.55, 1.25), (7.9, 2.5, 1.15), lens=36, coll=coll, level=True),
+        look_cam("CAM_06_DiningDetail", (4.45, 2.05, 1.4), (6.3, 3.9, 1.12), lens=26, coll=coll, level=False,
+                 dof=(2.6, 5.6)),
+        look_cam("CAM_07_Console", (5.55, 1.25, 1.15), (7.9, 2.5, 1.1), lens=28, coll=coll, level=True),
     ]
     bpy.context.scene.camera = cams[0]
     return cams
