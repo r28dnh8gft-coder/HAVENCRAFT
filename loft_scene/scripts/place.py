@@ -28,50 +28,84 @@ def put(ob, loc, rz=0.0, coll=None, rx=0.0, ry=0.0):
     return ob
 
 
-def seat_pillow(p, sofa, step=0.004):
-    """Drop a pillow onto the seat, then slide it back (+Y) in small steps,
-    re-dropping after each step so the bottom always rests on the seat."""
+def seat_pillow(p, sofa, tilts=range(80, 55, -2), tol=0.003):
+    """Find a resting pose where the pillow stands ON the seat and its top
+    LEANS on the back cushion.  For each lean angle: binary-search the depth
+    (y) for the furthest-back vertical drop that still lands on the seat, then
+    measure the gap between pillow top and backrest.  First angle with both
+    gaps <= tol wins (otherwise the best one found)."""
+    import math
     vl = bpy.context.view_layer
     tree = S.bvh_of(sofa)
+    rz = p.rotation_euler.z
 
     def hit():
         vl.update()
         return bool(S.bvh_of(p).overlap(tree))
 
-    def drop(maxd):
-        z0 = p.location.z
+    def drop_from(y, ztop=1.3):
+        p.location.y = y
         lo, hi = 0.0, None
         d = 0.0
-        while d < maxd:
-            d += 0.003
-            p.location.z = z0 - d
+        while d < 1.25:
+            d += 0.01
+            p.location.z = ztop - d
             if hit():
                 hi = d
                 break
             lo = d
         if hi is None:
-            p.location.z = z0 - lo
             return False
-        for _ in range(10):
+        for _ in range(9):
             mid = (lo + hi) / 2
-            p.location.z = z0 - mid
+            p.location.z = ztop - mid
             if hit():
                 hi = mid
             else:
                 lo = mid
-        p.location.z = z0 - lo + 0.0003
+        p.location.z = ztop - lo + 0.0002
+        vl.update()
         return True
-    if hit():
-        print("WARN pillow starts inside sofa", p.name)
-    drop(0.8)
-    for _ in range(150):
-        p.location.y += step
-        if hit():
-            # try to keep the bottom on the seat while touching the back:
-            p.location.y -= step
+
+    def gaps():
+        mw = p.matrix_world
+        vs = [mw @ v.co for v in p.data.vertices]
+        zmin = min(v.z for v in vs)
+        zmax = max(v.z for v in vs)
+        bot = [v for v in vs if v.z < zmin + 0.01]
+        cy = sum(v.y for v in vs) / len(vs)
+        top = [v for v in vs if v.z > zmax - 0.12 and v.y > cy]
+        gs = min(tree.find_nearest(v)[3] for v in bot)
+        gb = min(tree.find_nearest(v)[3] for v in top[::3]) if top else 9.0
+        return gs, gb
+
+    best = None
+    for t in tilts:
+        p.rotation_euler = (math.radians(t), 0, rz)
+        lo, hi = 4.3, 4.95
+        drop_from(lo)
+        if gaps()[0] > 0.0015:
+            continue
+        for _ in range(11):
+            mid = (lo + hi) / 2
+            drop_from(mid)
+            if gaps()[0] <= 0.0015:
+                lo = mid
+            else:
+                hi = mid
+        drop_from(lo)
+        gs, gb = gaps()
+        score = gs + gb
+        if best is None or score < best[0]:
+            best = (score, t, lo, p.location.z, gs, gb)
+        if gs <= tol and gb <= tol:
             break
-        drop(0.06)
+    _, t, y, z, gs, gb = best
+    p.rotation_euler = (math.radians(t), 0, rz)
+    p.location.y, p.location.z = y, z
     vl.update()
+    print(f"PILLOW {p.name}: tilt={t} y={y:.3f} seat_gap={gs*1000:.1f}mm back_gap={gb*1000:.1f}mm")
+    return gs, gb
 
 
 def place_all(M, A):
@@ -145,8 +179,8 @@ def place_all(M, A):
     # pillows on the sofa: drop onto the seat, then slide back until they lean
     # on the back cushions while staying in contact with the seat
     pils = []
-    for key, (x, rz, tilt) in (('pillow_c', (1.0, 8, 74)), ('pillow_a', (2.55, -6, 76)),
-                               ('pillow_b', (3.08, 10, 72))):
+    for key, (x, rz, tilt) in (('pillow_c', (1.0, 8, 70)), ('pillow_a', (2.55, -6, 72)),
+                               ('pillow_b', (3.08, 10, 68))):
         p = put(A[key], (x, 4.45, 0.95), rz, sc, rx=tilt)
         seat_pillow(p, sofa)
         pils.append(p)
