@@ -123,6 +123,7 @@ def bake_pass(ob, kind, img, dummy, mats):
     nodes = set_target(mats, img, dummy)
     C.select_only(ob)
     t = time.time()
+    bpy.context.scene.cycles.samples = 2 if kind == 'normal' else 1
     if kind == 'color':
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
     elif kind == 'rough':
