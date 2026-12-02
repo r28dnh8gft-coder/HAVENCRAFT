@@ -44,7 +44,7 @@ node networks baked to images.
 | `glb/` | Same as binary glTF 2.0, textures embedded |
 | `obj/` | LOD0 as OBJ + MTL (textures referenced from `../textures`) |
 | `textures/` | PNG PBR maps: BaseColor (sRGB), Roughness, Normal (OpenGL, tangent), Metallic (Non-Color) |
-| `renders/` | Preview renders, 1920×1080, Cycles 128 spp + OpenImageDenoise |
+| `renders/` | 8 marketing renders, 1920×1080, Cycles 128 spp + OpenImageDenoise (incl. sofa turntable sheet) |
 
 ## Technical specs
 
