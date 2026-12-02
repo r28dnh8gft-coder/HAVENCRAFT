@@ -28,6 +28,52 @@ def put(ob, loc, rz=0.0, coll=None, rx=0.0, ry=0.0):
     return ob
 
 
+def seat_pillow(p, sofa, step=0.004):
+    """Drop a pillow onto the seat, then slide it back (+Y) in small steps,
+    re-dropping after each step so the bottom always rests on the seat."""
+    vl = bpy.context.view_layer
+    tree = S.bvh_of(sofa)
+
+    def hit():
+        vl.update()
+        return bool(S.bvh_of(p).overlap(tree))
+
+    def drop(maxd):
+        z0 = p.location.z
+        lo, hi = 0.0, None
+        d = 0.0
+        while d < maxd:
+            d += 0.003
+            p.location.z = z0 - d
+            if hit():
+                hi = d
+                break
+            lo = d
+        if hi is None:
+            p.location.z = z0 - lo
+            return False
+        for _ in range(10):
+            mid = (lo + hi) / 2
+            p.location.z = z0 - mid
+            if hit():
+                hi = mid
+            else:
+                lo = mid
+        p.location.z = z0 - lo + 0.0003
+        return True
+    if hit():
+        print("WARN pillow starts inside sofa", p.name)
+    drop(0.8)
+    for _ in range(150):
+        p.location.y += step
+        if hit():
+            # try to keep the bottom on the seat while touching the back:
+            p.location.y -= step
+            break
+        drop(0.06)
+    vl.update()
+
+
 def place_all(M, A):
     sc = C.collection("Scene_Furniture")
     room = bpy.data.collections["Room"]
@@ -96,16 +142,13 @@ def place_all(M, A):
         drop(c, [rd, floor])
     drop(tv, [tvu])
 
-    # pillows on the sofa (lean on back cushions)
+    # pillows on the sofa: drop onto the seat, then slide back until they lean
+    # on the back cushions while staying in contact with the seat
     pils = []
-    for key, (x, y, rz, tilt) in (('pillow_c', (1.0, 4.30, 8, 68)), ('pillow_a', (2.55, 4.30, -6, 72)),
-                                  ('pillow_b', (3.08, 4.30, 10, 66))):
-        p = put(A[key], (x, 4.5, 0.95), rz, sc, rx=tilt)
-        vl.update()
-        S.settle(p, (0, 0, -1), [sofa], max_dist=0.6, step=0.005)
-        for k in range(4):
-            S.settle(p, (0, 1, 0), [sofa], max_dist=0.5, step=0.003)
-            S.settle(p, (0, 0, -1), [sofa], max_dist=0.2, step=0.002)
+    for key, (x, rz, tilt) in (('pillow_c', (1.0, 8, 74)), ('pillow_a', (2.55, -6, 76)),
+                               ('pillow_b', (3.08, 10, 72))):
+        p = put(A[key], (x, 4.45, 0.95), rz, sc, rx=tilt)
+        seat_pillow(p, sofa)
         pils.append(p)
 
     # decor on surfaces

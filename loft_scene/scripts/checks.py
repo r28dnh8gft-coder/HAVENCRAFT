@@ -17,7 +17,7 @@ SUPPORT = 0.004   # max gap to count as "resting on"
 
 WALL_MOUNTED = ("SM_FramedArt",)
 CEILING = ("SM_PendantLight", "SM_Curtain")
-DRAPED = ("SM_Blanket", "SM_ThrowPillow")   # contact anywhere counts
+DRAPED = ("SM_Blanket",)   # contact anywhere counts
 ROOM = ("SM_Room_Walls", "SM_Room_Ceiling", "SM_Floor_OakPlanks", "SM_Baseboards", "SM_Door", "SM_GlassWall")
 
 

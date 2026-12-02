@@ -145,8 +145,8 @@ def cameras():
         # close-ups for marketing
         look_cam("CAM_04_Armchair", (2.75, 2.05, 0.95), (3.85, 3.0, 0.45), lens=42, coll=coll, level=False,
                  dof=(1.45, 4.0)),
-        look_cam("CAM_05_SofaDetail", (2.35, 3.05, 1.0), (2.85, 4.75, 0.55), lens=48, coll=coll, level=False,
-                 dof=(1.7, 4.0)),
+        look_cam("CAM_05_SofaDetail", (1.85, 2.75, 1.05), (2.8, 4.7, 0.6), lens=38, coll=coll, level=False,
+                 dof=(2.2, 4.0)),
         look_cam("CAM_06_DiningDetail", (4.75, 2.35, 1.3), (6.3, 3.9, 0.85), lens=32, coll=coll, level=False,
                  dof=(2.2, 5.6)),
         look_cam("CAM_07_Console", (6.05, 1.55, 1.25), (7.9, 2.5, 1.15), lens=36, coll=coll, level=True),
