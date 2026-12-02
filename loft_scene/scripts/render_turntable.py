@@ -46,7 +46,7 @@ coll.objects.link(cyc)
 mat = bpy.data.materials.new("M_Studio")
 mat.use_nodes = True
 pr = [n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
-pr.inputs['Base Color'].default_value = (0.55, 0.53, 0.50, 1)
+pr.inputs['Base Color'].default_value = (0.36, 0.35, 0.33, 1)
 pr.inputs['Roughness'].default_value = 0.8
 cyc.data.materials.append(mat)
 
@@ -62,9 +62,9 @@ def area(name, loc, energy, size, color=(1, 1, 1)):
     return o
 
 
-area("Key", (-2.5, -3.0, 3.0), 900, 2.5, (1.0, 0.95, 0.88))
-area("Fill", (3.0, -2.5, 1.8), 300, 3.0, (0.9, 0.95, 1.0))
-area("Rim", (1.5, 3.5, 3.0), 600, 2.0)
+area("Key", (-2.5, -3.0, 3.0), 380, 2.5, (1.0, 0.95, 0.88))
+area("Fill", (3.0, -2.5, 1.8), 120, 3.0, (0.9, 0.95, 1.0))
+area("Rim", (1.5, 1.8, 3.0), 220, 2.0)
 st.render.engine = 'CYCLES'
 cy = st.cycles
 cy.samples = SAMPLES
@@ -82,9 +82,10 @@ coll.objects.link(cam)
 st.camera = cam
 dist = R * 4.2 + 1.0
 tiles = []
-for i, az in enumerate((-35, 35, 145, -145)):
-    a = math.radians(az)
-    cam.location = (dist * math.sin(a), -dist * math.cos(a), 1.25)
+# camera stays in front of the cyclorama; the asset turns (true turntable)
+cam.location = (0, -dist, 1.25)
+for i, az in enumerate((35, -35, 145, -145)):
+    ob.rotation_euler = (0, 0, math.radians(az))
     tgt = Vector((0, 0, dims.z * 0.42))
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
     path = OUT.replace(".png", f"_{i}.png")
