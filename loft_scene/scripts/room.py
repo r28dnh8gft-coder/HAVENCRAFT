@@ -187,7 +187,7 @@ def build_glass_wall(M, coll):
         x0 = i * bay + (mw / 2 if i > 0 else mw / 2)
         x1 = (i + 1) * bay - (mw / 2 if i < nb - 1 else mw / 2)
         parts.append(C.box(f"tr{i}", (x1 - x0, yb - yf, th), ((x0 + x1) / 2, (yf + yb) / 2, tz), 0.002, 2, k, coll))
-    frame = C.join(parts, "SM_GlassWall", coll)
+    frame = C.join(parts, "glasswall_frame_tmp", coll)
     # glass panes as separate material slot in same asset
     gparts = []
     for i in range(nb):

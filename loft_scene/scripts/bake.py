@@ -27,6 +27,7 @@ os.makedirs(TEX, exist_ok=True)
 
 SMALL = ("SM_Vase", "SM_Bowl", "SM_Candle", "SM_BookStack", "SM_ThrowPillow", "SM_FramedArt_B",
          "SM_FramedArt_C", "SM_SideTable", "SM_TV_", "SM_Baseboards")
+BIG = ("SM_Sofa_L", "SM_Bookshelf")      # hero / dense assets get 4K
 TILED = {"SM_Room_Walls": "M_Concrete_Wall", "SM_Room_Ceiling": "M_Concrete_Ceiling",
          "SM_Floor_OakPlanks": "M_Floor_Oak", "ENV_Terrace": "M_Concrete_Ceiling",
          "ENV_Parapet": "M_Concrete_Wall"}
@@ -236,17 +237,20 @@ def remap_slots(ob, newmats):
         if m not in uniq:
             uniq.append(m)
     idx = [uniq.index(m) for m in newmats]
-    for p in me.polygons:
-        p.material_index = idx[p.material_index]
+    old = [p.material_index for p in me.polygons]
     me.materials.clear()
     for m in uniq:
         me.materials.append(m)
+    for p, oi in zip(me.polygons, old):
+        p.material_index = idx[oi]
 
 
 def bake_asset(ob, dummy):
     name = ob.name.split(".")[0]
     me = ob.data
     size = SIZE_SMALL if name.startswith(SMALL) else SIZE_MAIN
+    if name in BIG:
+        size = SIZE_MAIN * 2
     mats = list(me.materials)
     bakeable = [m for m in mats if not is_const(m)]
     if not bakeable:
