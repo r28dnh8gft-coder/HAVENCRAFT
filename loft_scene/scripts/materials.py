@@ -46,6 +46,11 @@ class NB:
 
     # ---- helpers returning sockets
     def coord(self, kind='Object'):
+        if kind == 'UV':
+            # explicit layer so baking into a second UV set never changes the pattern
+            if not hasattr(self, '_uv'):
+                self._uv = self.n('ShaderNodeUVMap', uv_map='UVMap')
+            return self._uv.outputs['UV']
         if not hasattr(self, '_tc'):
             self._tc = self.n('ShaderNodeTexCoord')
         return self._tc.outputs[kind]
@@ -203,9 +208,9 @@ def _wood(nb, p, light, dark, ring_freq=180.0, pore=True, figure=0.6, seed=0.0):
     # broad board-level tone variation (stretched along grain)
     broad = nb.noise(nb.mapping(p, scale=(0.15, 1.2, 1.2)), scale=2.5, detail=3, rough=0.55)
     streak = nb.noise(nb.mapping(p, scale=(0.04, 3.0, 3.0)), scale=8.0, detail=6, rough=0.6)
-    tone = nb.math('ADD', nb.math('MULTIPLY', rings_s, 0.55),
-                   nb.math('ADD', nb.math('MULTIPLY', broad, 0.35), nb.math('MULTIPLY', streak, 0.3)))
-    tone = nb.maprange(tone, 0.25, 1.05)
+    tone = nb.math('ADD', nb.math('MULTIPLY', rings_s, 0.5),
+                   nb.math('ADD', nb.math('MULTIPLY', broad, 0.5), nb.math('MULTIPLY', streak, 0.3)))
+    tone = nb.maprange(tone, 0.18, 1.1)
     col = nb.ramp(tone, [(0.0, light), (0.55, tuple(0.5 * (a + b) for a, b in zip(light, dark))), (1.0, dark)])
     h = nb.math('MULTIPLY', rings_s, 0.4)
     if pore:
@@ -348,22 +353,29 @@ def fabric_mat(name, color, kind='linen', sheen=0.6, scale=1.0):
     return nb.finish(sh)
 
 
-def rug_mat(name, base, accent, pattern='stripes'):
+def rug_mat(name, base, accent, pattern='stripes', half=(1.45, 1.05)):
     nb = NB(name)
     p = nb.coord('Object')
     px, py, pz = nb.sep(p)
     tuft = nb.voronoi(p, scale=320.0, feature='SMOOTH_F1', smooth=1.0)
     fuzz = nb.noise(p, scale=150.0, detail=4)
     if pattern == 'stripes':
-        band = nb.math('FRACT', nb.math('MULTIPLY', px, 1.6))
-        m = nb.math('MAXIMUM', nb.maprange(band, 0.08, 0.085), nb.maprange(band, 0.115, 0.11))
-        m = nb.math('MULTIPLY', nb.maprange(band, 0.08, 0.085), nb.maprange(band, 0.12, 0.115))
-        wob = nb.noise(p, scale=8.0, detail=2)
-        m = nb.math('MULTIPLY', m, nb.maprange(wob, 0.3, 0.45))
-        border = None
+        # bordered rug: two woven border bands following the rounded outline
+        hx, hy = half
+        dx = nb.math('SUBTRACT', hx, nb.math('ABSOLUTE', px))
+        dy = nb.math('SUBTRACT', hy, nb.math('ABSOLUTE', py))
+        d = nb.math('MINIMUM', dx, dy)
+        wob = nb.math('MULTIPLY', nb.noise(p, scale=30.0, detail=2), 0.006)
+        d = nb.math('ADD', d, wob)
+        b1 = nb.math('MULTIPLY', nb.maprange(d, 0.095, 0.1), nb.maprange(d, 0.165, 0.16))
+        b2 = nb.math('MULTIPLY', nb.maprange(d, 0.195, 0.2), nb.maprange(d, 0.215, 0.21))
+        m = nb.math('MAXIMUM', b1, b2)
     else:  # abstract organic shapes
-        blobs = nb.noise(p, scale=1.4, detail=2, dist=0.5)
-        m = nb.maprange(blobs, 0.55, 0.57)
+        blobs = nb.noise(nb.mapping(p, scale=(1.0, 1.3, 1.0)), scale=1.1, detail=2, dist=0.4)
+        m = nb.maprange(blobs, 0.5, 0.515)
+        veins = nb.noise(p, scale=3.0, detail=3)
+        m = nb.math('MAXIMUM', m, nb.math('MULTIPLY', nb.maprange(nb.math('ABSOLUTE', nb.math('SUBTRACT', veins, 0.5)),
+                                                                   0.0, 0.012, 1.0, 0.0), 0.8))
     abr = nb.noise(p, scale=40.0, detail=3)
     col = nb.mix(m, base, accent)
     col = nb.mix(nb.math('MULTIPLY', abr, 0.25), col, tuple(x * 0.8 for x in base), 'MULTIPLY')
@@ -591,7 +603,7 @@ def library():
     M['blanket'] = fabric_mat('M_Fabric_Knit', (0.48, 0.36, 0.25), 'knit')
     M['curtain'] = fabric_mat('M_Fabric_Curtain', (0.74, 0.70, 0.63), 'linen', sheen=0.3, scale=1.4)
     M['chair_seat'] = fabric_mat('M_Fabric_Chair', (0.10, 0.10, 0.10), 'linen', scale=1.2)
-    M['rug_living'] = rug_mat('M_Rug_Living', (0.40, 0.35, 0.28), (0.12, 0.10, 0.08), 'stripes')
+    M['rug_living'] = rug_mat('M_Rug_Living', (0.46, 0.41, 0.33), (0.10, 0.085, 0.07), 'stripes', half=(1.45, 1.05))
     M['rug_dining'] = rug_mat('M_Rug_Dining', (0.13, 0.125, 0.12), (0.40, 0.36, 0.30), 'organic')
     M['ceramic_w'] = ceramic_mat('M_Ceramic_White', (0.75, 0.72, 0.66))
     M['ceramic_t'] = ceramic_mat('M_Ceramic_Terracotta', (0.42, 0.18, 0.09), rough=0.6)

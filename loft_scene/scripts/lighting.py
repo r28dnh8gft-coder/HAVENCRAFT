@@ -51,7 +51,7 @@ def world():
     nt.links.new(sep.outputs['Z'], ramp.inputs[0])
     cr = ramp.color_ramp
     cr.elements[0].position = 0.5
-    cr.elements[0].color = (0.85, 0.82, 0.78, 1)
+    cr.elements[0].color = (0.80, 0.84, 0.90, 1)
     cr.elements[1].position = 0.85
     cr.elements[1].color = (0.32, 0.45, 0.70, 1)
     nt.links.new(ramp.outputs['Color'], bg.inputs['Color'])
@@ -60,7 +60,7 @@ def world():
     lp = nt.nodes.new('ShaderNodeLightPath')
     bg2 = nt.nodes.new('ShaderNodeBackground')
     nt.links.new(ramp.outputs['Color'], bg2.inputs['Color'])
-    bg2.inputs['Strength'].default_value = 3.5
+    bg2.inputs['Strength'].default_value = 6.0
     mx = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0])
     nt.links.new(bg.outputs[0], mx.inputs[1])
@@ -142,6 +142,14 @@ def cameras():
         look_cam("CAM_01_Hero", (7.55, 0.45, 1.30), (2.2, 4.9, 1.1), lens=21, shift_y=-0.04, coll=coll),
         look_cam("CAM_02_Living", (2.3, 0.55, 1.15), (2.3, 6.0, 1.0), lens=24, shift_y=-0.03, coll=coll),
         look_cam("CAM_03_Dining", (0.6, 5.3, 1.45), (6.8, 1.2, 1.1), lens=22, shift_y=-0.05, coll=coll),
+        # close-ups for marketing
+        look_cam("CAM_04_Armchair", (2.75, 2.05, 0.95), (3.85, 3.0, 0.45), lens=42, coll=coll, level=False,
+                 dof=(1.45, 4.0)),
+        look_cam("CAM_05_SofaDetail", (2.35, 3.05, 1.0), (2.85, 4.75, 0.55), lens=48, coll=coll, level=False,
+                 dof=(1.7, 4.0)),
+        look_cam("CAM_06_DiningDetail", (4.75, 2.35, 1.3), (6.3, 3.9, 0.85), lens=32, coll=coll, level=False,
+                 dof=(2.2, 5.6)),
+        look_cam("CAM_07_Console", (6.05, 1.55, 1.25), (7.9, 2.5, 1.15), lens=36, coll=coll, level=True),
     ]
     bpy.context.scene.camera = cams[0]
     return cams
