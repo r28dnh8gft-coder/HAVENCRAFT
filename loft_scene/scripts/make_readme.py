@@ -44,7 +44,7 @@ node networks baked to images.
 | `glb/` | Same as binary glTF 2.0, textures embedded |
 | `obj/` | LOD0 as OBJ + MTL (textures referenced from `../textures`) |
 | `textures/` | PNG PBR maps: BaseColor (sRGB), Roughness, Normal (OpenGL, tangent), Metallic (Non-Color) |
-| `renders/` | Marketing renders, 1920×1080, Cycles 128 spp + OpenImageDenoise |
+| `renders/` | Preview renders, 1920×1080, Cycles 128 spp + OpenImageDenoise |
 
 ## Technical specs
 
@@ -89,6 +89,8 @@ Sum of unique assets: {tot:,} triangles.
 * Fabric "fuzz" uses Principled Sheen; it is kept in glTF (KHR_materials_sheen) but FBX/OBJ ignore sheen.
 * Architectural glass in the .blend lets sun shadow rays through (Cycles trick); the exported files
   use a plain transmissive/alpha glass material instead.
+* The snake-plant leaves are thin double-sided cards that cross each other; the automatic normal
+  check flags them (recalculating normals on intersecting shells is ambiguous). They render correctly.
 * Texel density is consistent inside each asset; between assets it follows the texture size budget
   (see table).
 
@@ -96,14 +98,14 @@ Sum of unique assets: {tot:,} triangles.
 
 # Listing draft (CGTrader / Fab)
 
-**Title:** Modern Loft Living Room — Game-Ready Interior Scene (30 PBR Assets, LODs, FBX/GLB/OBJ/Blend)
+**Title:** Modern Loft Living Room — Game-Ready Interior Scene (33 PBR Assets, LODs, FBX/GLB/OBJ/Blend)
 
 **Short description:** A warm modern loft interior: concrete walls, oak plank floor, steel-framed glass wall,
 L-shaped linen sofa, bouclé armchair with knit throw, marble coffee table, walnut dining set, pendant lights,
 plants, rugs, bookshelf and decor. Real-world scale, clean topology, baked PBR textures, LOD1 included.
 
 **Features**
-* 30 individually exported assets + complete assembled room
+* 33 individually exported assets (incl. room shell pieces) + complete assembled room
 * Real-world scale (meters), origin at base, applied transforms, clean naming
 * Bevels on every hard edge; cloth-simulated cushions, pillows and throw
 * Non-overlapping UVs, PBR metal/roughness textures (2K main / 1K decor / 2K seamless tiles)
