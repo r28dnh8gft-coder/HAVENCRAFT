@@ -59,14 +59,19 @@ PROFILE_FILLET = 0.035
 # Centreline top silhouette: wedge hood -> 30deg windshield -> flat roof ->
 # sharp break -> straight fastback glass -> deck -> sharp spoiler lip
 PROFILE_TOP = [
-    (-2.380, 0.690), (-2.250, 0.735),                     # hood leading crease
-    (-1.020, 0.965),                                      # straight wedge hood up to cowl
+    (-2.380, 0.700), (-2.250, 0.750),                     # hood leading crease
+    (-1.500, 0.905), (-1.020, 0.965),                     # wedge hood up to cowl
     (-0.220, 1.430),                                      # windshield (30 deg from horizontal)
     (0.050, 1.560), (0.420, 1.580), (0.780, 1.568),       # flat roof
     (1.050, 1.515),                                       # roof -> glass break
     (1.960, 1.185),                                       # straight fastback glass
     (2.300, 1.140), (2.440, 1.150),                       # deck + kicked-up spoiler lip
 ]
+# Front fender crests: sharp ridges standing slightly proud of the hood
+PROFILE_FENDER_CREST = [
+    (-2.380, 0.700), (-2.250, 0.770), (-1.900, 0.890), (-1.460, 0.945), (-1.020, 0.975), (-0.800, 0.985),
+]
+FENDER_CREST_END_Y = -0.85
 # Underside of the body: front splitter, flat floor, rear diffuser kick
 PROFILE_BOTTOM = [
     (-2.380, 0.290), (-2.250, 0.235), (-1.900, 0.215), (-1.000, 0.180),
@@ -82,7 +87,8 @@ PROFILE_HALF_WIDTH = [
 ]
 # Height of the shoulder / character crease: rising wedge line
 PROFILE_SHOULDER_Z = [
-    (-2.380, 0.610), (-1.900, 0.735), (0.000, 0.815), (1.900, 0.900), (2.440, 0.925),
+    (-2.380, 0.620), (-1.900, 0.805), (-1.460, 0.855), (-0.950, 0.835), (0.000, 0.840),
+    (1.900, 0.905), (2.440, 0.925),
 ]
 # Beltline (bottom edge of side glass) kicks up toward the rear
 PROFILE_BELT_Z = [

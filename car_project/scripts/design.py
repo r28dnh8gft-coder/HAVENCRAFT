@@ -101,6 +101,7 @@ shoulder_z = Filleted(C.PROFILE_SHOULDER_Z, F)
 belt_z = Filleted(C.PROFILE_BELT_Z, F)
 roof_half_width = Filleted(C.PROFILE_ROOF_HALF_WIDTH, F)
 scoop_depth = Filleted(C.PROFILE_SCOOP_DEPTH, F)
+fender_crest = Filleted(C.PROFILE_FENDER_CREST, F)
 
 
 def smoothstep(e0, e1, x):
@@ -142,7 +143,8 @@ def section_controls(y):
 
     # hood / deck configuration: crisp hood edge, two ribs
     he = W - 0.095
-    hood_edge = (he, zt - C.HOOD_CROWN)
+    crest = fender_crest(y) if y < C.FENDER_CREST_END_Y else -1.0
+    hood_edge = (he, min(max(zt - C.HOOD_CROWN, crest), belt_z(y)))
     hood_rib = (C.HOOD_RIB_X * he, zt - C.HOOD_CROWN * 0.15 + C.HOOD_RIB_HEIGHT)
     hood_side = (lerp(he, hood_rib[0], 0.55), zt - C.HOOD_CROWN * 0.45)
     hood_c = (0.0, zt)
