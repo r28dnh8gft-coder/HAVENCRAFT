@@ -182,6 +182,7 @@ EXTRA_VIEWS = {
     "nose": dict(loc=(-1.6, -4.6, 1.05), target=(0.0, -2.2, 0.55), lens=50),
     "tail": dict(loc=(1.7, 4.8, 1.2), target=(0.0, 2.3, 0.75), lens=50),
     "arch": dict(loc=(3.2, -2.6, 0.9), target=(0.9, -1.46, 0.55), lens=50),
+    "wheel": dict(loc=(2.9, -1.20, 0.50), target=(0.9, -1.46, 0.38), lens=60),
 }
 
 

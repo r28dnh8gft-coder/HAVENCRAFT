@@ -65,7 +65,7 @@ def materials():
     M = {}
     M["rim"] = U.simple_material("Aluminum_Brushed", (0.62, 0.63, 0.65), 1.0, 0.28)
     M["rim_dark"] = U.simple_material("Wheel_Gunmetal", (0.06, 0.065, 0.07), 0.9, 0.3)
-    M["insert"] = U.simple_material("Paint_Black_Gloss", (0.004, 0.004, 0.005), 0.0, 0.06, coat=1.0)
+    M["insert"] = U.simple_material("Wheel_Aero_Insert", (0.16, 0.165, 0.175), 0.85, 0.22, coat=0.5)
     M["tire"] = U.simple_material("Rubber_Tire", (0.018, 0.018, 0.02), 0.0, 0.85)
     M["disc"] = U.simple_material("Brake_Disc", (0.32, 0.32, 0.33), 1.0, 0.35)
     M["hat"] = U.simple_material("Brake_Disc_Hat", (0.05, 0.05, 0.055), 0.6, 0.5)
@@ -188,7 +188,7 @@ def build_rim(col, M):
                  if False else Matrix.Identity(4))
     # text lies in XY facing +Z: rotate so it faces +X (outboard), upright along +Z
     me.transform(Matrix.Rotation(math.radians(90), 4, "Y"))
-    me.transform(Matrix.Rotation(math.radians(-90), 4, "X"))
+    me.transform(Matrix.Rotation(math.radians(90), 4, "X"))
     me.transform(Matrix.Translation((xo - 0.0028, 0, 0)))
     me.materials.append(M["chrome"])
     parts.append(logo)
@@ -247,8 +247,8 @@ def build_tire(col, M):
         for (xa, zz) in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
             sl = slant * (zz - z0) / max(z1 - z0, 1e-6)
             v.append((xa + sl, zz))
-        lo = [bm.verts.new((x, -0.0005, z)) for x, z in v]
-        hi = [bm.verts.new((x, depth, z)) for x, z in v]
+        lo = [bm.verts.new((x, 0.0005, z)) for x, z in v]     # curve frame: -Y points outward
+        hi = [bm.verts.new((x, -depth, z)) for x, z in v]
         bm.faces.new(hi)
         for i in range(4):
             j = (i + 1) % 4
@@ -366,12 +366,12 @@ def build_brakes(col, M):
             spin.append(K.cylinder(f"Brake_Disc_Hole_{k}_{j}", col, c, 0.0032, 0.0012, "x", 8, M["hole"]))
     # join the many hole cylinders into one object
     holes = [o for o in spin if o.name.startswith("Brake_Disc_Hole_")]
+    keep = [o.name for o in spin if not o.name.startswith("Brake_Disc_Hole_")]
     with bpy.context.temp_override(active_object=holes[0], selected_editable_objects=holes, object=holes[0],
                                    selected_objects=holes):
         bpy.ops.object.join()
     holes[0].name = "Brake_Disc_Holes"
-    spin = [o for o in spin if o.name in bpy.data.objects]
-    spin = [bpy.data.objects[o.name] for o in spin if o.name in bpy.data.objects]
+    spin = [bpy.data.objects[n] for n in keep] + [holes[0]]
     hat = lathe("Brake_Disc_Hat", col, [(0.045, -0.002), (0.098, -0.002), (0.104, xd + 0.010), (0.104, xd - 0.010),
                                         (0.045, xd - 0.010)], 48, M["hat"])
     spin.append(hat)
@@ -496,8 +496,11 @@ def main():
             me.name = name
             me.transform(src.matrix_world)
             if sx < 0:
-                me.transform(flip)
-                me.flip_normals()
+                if "Lettering" in name or "Logo" in name:
+                    me.transform(Matrix.Rotation(math.pi, 4, "Z"))   # keep text readable
+                else:
+                    me.transform(flip)
+                    me.flip_normals()
             ob = bpy.data.objects.new(name, me)
             col.objects.link(ob)
             for m in src.modifiers:
