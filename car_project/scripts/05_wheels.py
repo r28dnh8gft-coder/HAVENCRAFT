@@ -420,7 +420,7 @@ def build_suspension(col, M, name, wheel_center, sx):
         parts.append(K.loft(f"{name}_Arm_{tag}", col, rings, mat=M["steel"]))
     # strut (damper body + rod) and spring
     sb = Vector((xin - sx * 0.02, wc.y + 0.02, wc.z + 0.02))
-    st = Vector((xin - sx * 0.10, wc.y + 0.03, wc.z + 0.52))
+    st = Vector((xin - sx * 0.10, wc.y + 0.03, wc.z + 0.40))
     rings = [K.circle(sb.lerp(st, t), 0.024 if t < 0.55 else 0.011, 12, "z") for t in (0.0, 0.55, 0.56, 1.0)]
     parts.append(K.loft(f"{name}_Strut", col, rings, mat=M["steel"]))
     curve = bpy.data.curves.new(f"{name}_Spring_Curve", "CURVE")

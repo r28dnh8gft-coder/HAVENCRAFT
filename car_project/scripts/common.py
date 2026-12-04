@@ -183,6 +183,9 @@ EXTRA_VIEWS = {
     "tail": dict(loc=(1.7, 4.8, 1.2), target=(0.0, 2.3, 0.75), lens=50),
     "arch": dict(loc=(3.2, -2.6, 0.9), target=(0.9, -1.46, 0.55), lens=50),
     "wheel": dict(loc=(2.9, -1.20, 0.50), target=(0.9, -1.46, 0.38), lens=60),
+    "cabin": dict(loc=(-0.05, 1.05, 1.28), target=(0.15, -0.6, 0.88), lens=18),
+    "cockpit": dict(loc=(0.33, 0.12, 1.17), target=(0.22, -0.62, 0.93), lens=17),
+    "cabin_side": dict(loc=(2.6, 0.35, 1.35), target=(0.2, -0.25, 0.8), lens=26),
 }
 
 
