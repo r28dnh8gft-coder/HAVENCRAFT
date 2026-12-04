@@ -321,7 +321,7 @@ def front_back(view):
     # glasshouse section line (greatest section with cabin)
     ysec = 0.25 if view == "front" else 1.0
     sec = D.section(ysec, 4)
-    i0 = D.crease_indices(4)[6]
+    i0 = D.crease_indices(4)[7]
     gh = [(sgn * x, z) for x, z in sec[i0:]]
     sh.poly(gh + [(-u, z) for u, z in gh[::-1]], 1.4, dash=(12, 8))
     # windshield / rear glass outline

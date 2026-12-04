@@ -173,6 +173,11 @@ PREVIEW_VIEWS = {
     "rear34": dict(loc=(5.4, 7.6, 2.5), target=(0, 0.2, 0.65), lens=60),
     "top": dict(loc=(0, 0, 12.0), target=(0, 0.0, 0.0), lens=60, ortho=5.6),
 }
+EXTRA_VIEWS = {
+    "nose": dict(loc=(-1.6, -4.6, 1.05), target=(0.0, -2.2, 0.55), lens=50),
+    "tail": dict(loc=(1.7, 4.8, 1.2), target=(0.0, 2.3, 0.75), lens=50),
+    "arch": dict(loc=(3.2, -2.6, 0.9), target=(0.9, -1.46, 0.55), lens=50),
+}
 
 
 def render_previews(stage, engine="BLENDER_EEVEE_NEXT", views=None, res=None):
@@ -198,8 +203,9 @@ def render_previews(stage, engine="BLENDER_EEVEE_NEXT", views=None, res=None):
     sc.view_settings.look = "AgX - Medium High Contrast"
     os.makedirs(C.PREVIEW_DIR, exist_ok=True)
     out = []
-    for name, v in PREVIEW_VIEWS.items():
-        if views and name not in views:
+    allv = dict(PREVIEW_VIEWS, **EXTRA_VIEWS)
+    for name, v in allv.items():
+        if (views and name not in views) or (not views and name in EXTRA_VIEWS):
             continue
         cam.location = v["loc"]
         if name == "top":

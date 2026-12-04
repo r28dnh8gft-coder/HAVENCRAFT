@@ -55,7 +55,7 @@ LUG_COUNT = 5
 # ---------------------------------------------------------------- body profile key-points
 # Sporty, hard-edged design: curves are piecewise LINEAR between key points
 # with only a small fillet (PROFILE_FILLET) at the breaks -> crisp creases.
-PROFILE_FILLET = 0.035
+PROFILE_FILLET = 0.060
 # Centreline top silhouette: wedge hood -> 30deg windshield -> flat roof ->
 # sharp break -> straight fastback glass -> deck -> sharp spoiler lip
 PROFILE_TOP = [
@@ -133,18 +133,25 @@ TAILLIGHT_SEGMENTS = 40
 HEADLIGHT_PROJECTORS = 5
 
 # ---------------------------------------------------------------- mesh resolution
-SECTION_COUNTS = [                # vertices per section segment (blockout), floor -> roof centre
-    3,   # floor            centre -> floor edge
-    1,   # sill bottom
-    1,   # sill blade
-    1,   # undercut
-    2,   # concave door surface up to the character crease
-    1,   # upper slab
-    2,   # slab -> beltline / hood edge
-    4,   # side glass / hood side
-    2,   # roof edge -> hood rib
-    2,   # rib -> roof centre
-]
+# One segment per pair of consecutive section control points (see design.SEG_NAMES)
+SECTION_COUNTS = [3, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]          # blockout
+SECTION_COUNTS_HD = [5, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4]       # detailed body
+# Sagitta of every section segment as a fraction of its length (+ convex, - concave):
+# keeps the creases sharp while the surfaces between them carry smooth highlights.
+SEG_BULGE = [0.0, 0.0, 0.04, -0.06, -0.025, 0.03, 0.03, 0.05, 0.03, 0.03, 0.04, 0.02]
+SUPPORT_LOOP = 0.006             # support-loop distance from every crease / panel cut
+STATION_SPACING_HD = 0.05
+TRUNK_SPLIT_Z = 0.74            # trunk lid / rear bumper split on the tail face
+PANEL_GAP = 0.0035               # visible shut-line width (3-4 mm)
+PANEL_THICKNESS = 0.022          # inner flange thickness (Solidify)
+GLASS_THICKNESS = 0.005
+# Panel cut stations (y) — all panel shut lines lie on these stations or on section creases
+CUT_Y = {
+    "hood_front": -2.25, "bumper_front": -2.02, "cowl": -1.02, "windshield_base": -0.98,
+    "door_front": -0.96, "windshield_top": -0.22, "b_pillar": 0.17, "b_pillar_f": 0.135,
+    "b_pillar_r": 0.205, "door_rear": 0.955, "c_split_f": 0.930, "c_split_r": 0.968,
+    "rear_glass_top": 1.06, "roof_glass_front": -0.10, "roof_glass_rear": 0.96, "trunk": 1.92, "bumper_rear": 2.12,
+}
 STATION_SPACING = 0.075
 END_STATIONS = 6
 SUBDIV_VIEWPORT = 1

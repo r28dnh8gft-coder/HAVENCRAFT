@@ -77,16 +77,25 @@ class Filleted:
                 return lerp(y[i], y[i + 1], (t - x[i]) / (x[i + 1] - x[i]))
         return y[-1]
 
+    def _F(self, t):
+        """Exact antiderivative of the clamped polyline."""
+        x, y = self.x, self.y
+        acc = 0.0
+        if t <= x[0]:
+            return (t - x[0]) * y[0]
+        for i in range(len(x) - 1):
+            x0, x1 = x[i], x[i + 1]
+            if t <= x1:
+                yt = y[i] + (y[i + 1] - y[i]) * (t - x0) / (x1 - x0)
+                return acc + 0.5 * (y[i] + yt) * (t - x0)
+            acc += 0.5 * (y[i] + y[i + 1]) * (x1 - x0)
+        return acc + (t - x[-1]) * y[-1]
+
     def __call__(self, t):
         r = self.r
         if r <= 0:
             return self.lin(t)
-        n = 12  # Simpson on [t-r, t+r]
-        h = 2 * r / n
-        acc = self.lin(t - r) + self.lin(t + r)
-        for k in range(1, n):
-            acc += (4 if k % 2 else 2) * self.lin(t - r + k * h)
-        return acc * h / 3 / (2 * r)
+        return (self._F(t + r) - self._F(t - r)) / (2 * r)
 
 
 def lerp(a, b, t):
@@ -181,8 +190,7 @@ def section_controls(y):
         p_roofm,                                    # (mid)
         (0.0, zt),                                  # 9 roof centre
     ]
-    # segment list follows config.SECTION_COUNTS (mid points merged into segments)
-    bounds = [0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12]
+    bounds = list(range(len(ctrl)))  # every control point is a crease / edge loop
 
     if drop or rise or inset:
         top_lim = zt - drop
@@ -210,23 +218,97 @@ def _polyline_resample(pts, count):
     return out
 
 
-def section(y, mult=1):
+SEG_NAMES = ["floor", "sill_bottom", "sill_blade", "undercut", "door_low", "door_up", "slab",
+             "slab_belt", "glass_low", "glass_up", "roof_side", "roof_mid"]
+
+
+def _bulge(pts, a, b, k):
+    """Offset points of straight segment a->b outward by a parabolic sagitta k*|ab|."""
+    L = math.dist(a, b)
+    if L < 1e-9 or k == 0:
+        return pts
+    dx, dz = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    nx, nz = dz, -dx                      # outward (ring runs floor -> side -> roof)
+    out = []
+    for p in pts:
+        t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / L
+        h = 4 * k * L * t * (1 - t)
+        out.append((p[0] + nx * h, p[1] + nz * h))
+    return out
+
+
+def bulge_k(si, y):
+    k = C.SEG_BULGE[si]
+    if si >= 8:                           # hood / deck: much flatter than the glasshouse
+        k *= 0.15 + 0.85 * cabin_factor(y)
+    return k
+
+
+def section(y, mult=1, counts=None):
     """Half cross-section as a list of (x, z); fixed vertex count per station."""
+    counts = counts or C.SECTION_COUNTS
     ctrl, bounds = section_controls(y)
     out = []
-    for si, cnt in enumerate(C.SECTION_COUNTS):
-        seg = _polyline_resample(ctrl[bounds[si]:bounds[si + 1] + 1], cnt * mult)
+    for si, cnt in enumerate(counts):
+        a, b = ctrl[bounds[si]], ctrl[bounds[si + 1]]
+        seg = _polyline_resample([a, b], max(1, round(cnt * mult)))
+        seg = _bulge(seg, a, b, bulge_k(si, y))
         out.extend(seg if si == 0 else seg[1:])
     return out
 
 
-def crease_indices(mult=1):
+def crease_indices(mult=1, counts=None):
     """Indices (in section()) of vertices lying on design creases."""
+    counts = counts or C.SECTION_COUNTS
     idx, acc = [], 0
-    for cnt in C.SECTION_COUNTS:
-        acc += cnt * mult
+    for cnt in counts:
+        acc += max(1, round(cnt * mult))
         idx.append(acc)
     return idx[:-1]
+
+
+def _point_at(pts, dist, from_end=False):
+    seq = pts[::-1] if from_end else pts
+    acc = 0.0
+    for a, b in zip(seq, seq[1:]):
+        L = math.dist(a, b)
+        if acc + L >= dist and L > 0:
+            t = (dist - acc) / L
+            return (lerp(a[0], b[0], t), lerp(a[1], b[1], t))
+        acc += L
+    return seq[-1]
+
+
+def section_hd(y, counts=None, support=None):
+    """High-detail section with support loops on both sides of every crease.
+
+    Returns (points, seg_of_edge) where seg_of_edge[j] is the segment index of
+    the edge between point j and j+1.
+    """
+    counts = counts or C.SECTION_COUNTS_HD
+    support = C.SUPPORT_LOOP if support is None else support
+    ctrl, bounds = section_controls(y)
+    nseg = len(counts)
+    pts, segs = [], []
+    for si, cnt in enumerate(counts):
+        poly = ctrl[bounds[si]:bounds[si + 1] + 1]
+        L = sum(math.dist(a, b) for a, b in zip(poly, poly[1:]))
+        s = min(support, 0.3 * L)
+        body = _polyline_resample(poly, cnt)
+        inner = body[1:-1]
+        seg_pts = [body[0]]
+        if si > 0:
+            seg_pts.append(_point_at(poly, s))
+        seg_pts += inner
+        if si < nseg - 1:
+            seg_pts.append(_point_at(poly, s, from_end=True))
+        seg_pts.append(body[-1])
+        seg_pts = _bulge(seg_pts, poly[0], poly[-1], bulge_k(si, y))
+        if si > 0:
+            seg_pts = seg_pts[1:]
+        pts.extend(seg_pts)
+        segs.extend([si] * (len(seg_pts) - (1 if si == 0 else 0)))
+    return pts, segs[:len(pts) - 1]
 
 
 def stations(spacing=None, end_n=None):

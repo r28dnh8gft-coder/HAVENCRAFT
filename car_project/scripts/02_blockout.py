@@ -26,7 +26,8 @@ import common as U
 
 AXLES = (C.AXLE_Y_FRONT, C.AXLE_Y_REAR)
 CREASES = D.crease_indices()
-IDX = dict(zip(["floor", "sill_b", "sill_t", "cut", "char", "slab", "belt", "roof_e", "rib"], CREASES))
+IDX = dict(zip(["floor", "sill_b", "sill_t", "cut", "door_mid", "char", "slab", "belt", "valley", "roof_e", "roofm"],
+               CREASES))
 SIDE_TOP = IDX["belt"]           # faces below this ring index may be cut by arches
 
 
@@ -164,7 +165,7 @@ def build_body(col):
             if v.is_valid:
                 ring_of[v] = j
     hard = {IDX["sill_t"]: 0.8, IDX["cut"]: 0.7, IDX["char"]: 1.0, IDX["slab"]: 0.6, IDX["belt"]: 0.9,
-            IDX["roof_e"]: 0.8, IDX["rib"]: 0.5, IDX["floor"]: 0.6}
+            IDX["roof_e"]: 0.8, IDX["floor"]: 0.6}
     for e in bm.edges:
         a, b = e.verts
         ja, jb = ring_of.get(a), ring_of.get(b)
