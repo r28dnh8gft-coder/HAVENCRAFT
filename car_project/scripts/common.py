@@ -113,8 +113,13 @@ def simple_material(name, color, metallic=0.0, roughness=0.5, coat=0.0, emission
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*emission[0], 1)
         bsdf.inputs["Emission Strength"].default_value = emission[1]
-    if alpha < 1 or transmission > 0:
-        mat.blend_method = "BLEND" if alpha < 1 else "OPAQUE"
+    if alpha < 1:
+        mat.blend_method = "BLEND"
+        mat.use_backface_culling = False
+        try:
+            mat.surface_render_method = "BLENDED"   # EEVEE Next
+        except AttributeError:
+            pass
     mat.diffuse_color = (*color, alpha)
     return mat
 
@@ -194,7 +199,7 @@ def render_previews(stage, engine="BLENDER_EEVEE_NEXT", views=None, res=None):
     sc.render.image_settings.file_format = "PNG"
     sc.render.film_transparent = False
     if engine == "BLENDER_EEVEE_NEXT":
-        sc.eevee.taa_render_samples = 32
+        sc.eevee.taa_render_samples = 16
         try:
             sc.eevee.use_shadows = True
         except AttributeError:

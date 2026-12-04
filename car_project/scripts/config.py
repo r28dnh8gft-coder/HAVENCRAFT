@@ -147,10 +147,10 @@ PANEL_THICKNESS = 0.022          # inner flange thickness (Solidify)
 GLASS_THICKNESS = 0.005
 # Panel cut stations (y) — all panel shut lines lie on these stations or on section creases
 CUT_Y = {
-    "hood_front": -2.25, "bumper_front": -2.02, "cowl": -1.02, "windshield_base": -0.98,
+    "hood_front": -2.25, "bumper_front": -2.12, "cowl": -1.02, "windshield_base": -0.98,
     "door_front": -0.96, "windshield_top": -0.22, "b_pillar": 0.17, "b_pillar_f": 0.135,
     "b_pillar_r": 0.205, "door_rear": 0.955, "c_split_f": 0.930, "c_split_r": 0.968,
-    "rear_glass_top": 1.06, "roof_glass_front": -0.10, "roof_glass_rear": 0.96, "trunk": 1.92, "bumper_rear": 2.12,
+    "rear_glass_top": 1.06, "roof_glass_front": -0.10, "roof_glass_rear": 0.86, "trunk": 1.92, "bumper_rear": 2.12,
 }
 STATION_SPACING = 0.075
 END_STATIONS = 6

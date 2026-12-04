@@ -245,7 +245,8 @@ def build_shell():
             grid[f_edges][jj] = Rv[jj]
         P00, P10, P01, P11 = pc(Bv[0]), pc(Bv[-1]), pc(Tv[0]), pc(Tv[-1])
         for jj in range(1, ns):
-            grid[0][jj] = bm.verts.new((0.0, y, Lp[jj].y))
+            v_c = 0.5 * (vR[jj] + vL[jj])
+            grid[0][jj] = bm.verts.new((0.0, y + sign * 0.012 * math.sin(math.pi * v_c), Lp[jj].y))
             for ii in range(1, f_edges):
                 u = 0.5 * (uB[ii] + uT[ii])
                 v = 0.5 * (vR[jj] + vL[jj])
@@ -418,7 +419,7 @@ def materials():
     paint = U.simple_material("Paint_Body", C.PAINT_COLORS[C.PAINT_DEFAULT], 0.9, 0.3, coat=1.0)
     black = U.simple_material("Paint_Black_Gloss", (0.004, 0.004, 0.005), 0.0, 0.06, coat=1.0)
     plastic = U.simple_material("Plastic_Black_Matte", (0.016, 0.016, 0.018), 0.0, 0.65)
-    glass = U.simple_material("Glass_Tinted", (0.05, 0.06, 0.065), 0.0, 0.02, transmission=1.0)
+    glass = U.simple_material("Glass_Tinted", (0.05, 0.06, 0.065), 0.0, 0.02, transmission=1.0, alpha=0.55)
     glass.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 1.5
     return [paint, black, plastic, glass]
 
