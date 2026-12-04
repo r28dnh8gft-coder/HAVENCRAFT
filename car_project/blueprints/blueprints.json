@@ -1,0 +1,58 @@
+{
+  "side": {
+    "location": [
+      -1.6,
+      0.07894736842105263,
+      0.7973684210526315
+    ],
+    "rotation": [
+      90,
+      0,
+      90
+    ],
+    "size": 5.389473684210526,
+    "path": "/home/user/HAVENCRAFT/car_project/blueprints/blueprint_side.png"
+  },
+  "front": {
+    "location": [
+      0.3,
+      3.2,
+      0.86
+    ],
+    "rotation": [
+      90,
+      0,
+      0
+    ],
+    "size": 4.096,
+    "path": "/home/user/HAVENCRAFT/car_project/blueprints/blueprint_front.png"
+  },
+  "back": {
+    "location": [
+      -0.3,
+      -3.2,
+      0.86
+    ],
+    "rotation": [
+      90,
+      0,
+      180
+    ],
+    "size": 4.096,
+    "path": "/home/user/HAVENCRAFT/car_project/blueprints/blueprint_back.png"
+  },
+  "top": {
+    "location": [
+      0.039473684210526314,
+      0.11842105263157894,
+      -0.002
+    ],
+    "rotation": [
+      0,
+      0,
+      90
+    ],
+    "size": 5.389473684210526,
+    "path": "/home/user/HAVENCRAFT/car_project/blueprints/blueprint_top.png"
+  }
+}

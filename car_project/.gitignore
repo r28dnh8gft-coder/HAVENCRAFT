@@ -1,0 +1,6 @@
+*.blend
+*.blend1
+export/
+renders/*.exr
+__pycache__/
+*.zip
