@@ -279,6 +279,14 @@ def _point_at(pts, dist, from_end=False):
     return seq[-1]
 
 
+SOFT_POINTS = {5, 9, 11}   # mid control points (door belly, glass/hood side, roof/hood mid): no crease
+
+
+def _is_soft(i, y):
+    # on the hood / deck the rib line is soft as well -> one smooth crowned surface
+    return i in SOFT_POINTS or (i == 10 and cabin_factor(y) < 0.5)
+
+
 def section_hd(y, counts=None, support=None):
     """High-detail section with support loops on both sides of every crease.
 
@@ -294,14 +302,15 @@ def section_hd(y, counts=None, support=None):
         poly = ctrl[bounds[si]:bounds[si + 1] + 1]
         L = sum(math.dist(a, b) for a, b in zip(poly, poly[1:]))
         s = min(support, 0.3 * L)
+        soft = 0.5 * L / cnt                 # soft (non-crease) joints: even spacing, no tight loop
         body = _polyline_resample(poly, cnt)
         inner = body[1:-1]
         seg_pts = [body[0]]
         if si > 0:
-            seg_pts.append(_point_at(poly, s))
+            seg_pts.append(_point_at(poly, soft if _is_soft(bounds[si], y) else s))
         seg_pts += inner
         if si < nseg - 1:
-            seg_pts.append(_point_at(poly, s, from_end=True))
+            seg_pts.append(_point_at(poly, soft if _is_soft(bounds[si + 1], y) else s, from_end=True))
         seg_pts.append(body[-1])
         seg_pts = _bulge(seg_pts, poly[0], poly[-1], bulge_k(si, y))
         if si > 0:

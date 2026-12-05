@@ -122,6 +122,8 @@ def mats():
                                      emission=((0.25, 0.7, 1.0), 6.0)),
         "glossblack": bpy.data.materials.get("Paint_Black_Gloss"),
         "speaker": U.simple_material("Speaker_Grille", (0.25, 0.25, 0.27), 1.0, 0.45),
+        "stitch": U.simple_material("Stitch_Copper", (0.55, 0.22, 0.06), 0.0, 0.6),
+        "rubber": U.simple_material("Rubber_Insert", (0.03, 0.03, 0.032), 0.0, 0.9),
         "mirror": U.simple_material("Mirror_Glass", (0.9, 0.9, 0.92), 1.0, 0.02),
         "pad": U.simple_material("Touch_Pad_Gloss", (0.006, 0.006, 0.008), 0.0, 0.08, coat=1.0,
                                  emission=((0.25, 0.7, 1.0), 0.25)),
@@ -200,6 +202,36 @@ def tube_closed(name, col, path, normal, radius, n=12, mat=None, scale=(1.0, 1.0
     for p in ob.data.polygons:
         p.use_smooth = True
     return ob
+
+
+def pad(name, col, y0, y1, cx, cz, w, h, r, mat, end_r=0.02, axis="y"):
+    """Padded block along Y (or X) with rounded ends and a soft crowned top."""
+    L = y1 - y0
+    st = [(0.0, 0.80), (0.25, 0.94), (1.0, 1.0)]
+    ys = [y0 + end_r * t for t, _ in st] + [y1 - end_r * t for t, _ in reversed(st)]
+    ks = [k for _, k in st] + [k for _, k in reversed(st)]
+    rings = []
+    for yy, k in zip(ys, ks):
+        ring = []
+        for (a, b) in K.rounded_rect(0, 0, w, h, r, 4):
+            crown = 0.006 * max(0.0, 1 - (2 * a / w) ** 2) if b > 0 else 0.0
+            u, v = cx + a * k, cz + b * k + crown * k
+            ring.append(Vector((u, yy, v)) if axis == "y" else Vector((yy, u, v)))
+        rings.append(ring)
+    return subsurf(K.loft(name, col, rings, mat=mat))
+
+
+def piping(name, col, cx, cy, w, l, r, z, mat, rad=0.0028, axis="z"):
+    """Welt / piping tube around a rounded-rectangle outline (horizontal)."""
+    path = [Vector((cx + a, cy + b, z)) for (a, b) in K.rounded_rect(0, 0, w, l, r, 5)]
+    # drop duplicate corner joins
+    clean = [path[0]]
+    for p in path[1:]:
+        if (p - clean[-1]).length > 1e-4:
+            clean.append(p)
+    if (clean[0] - clean[-1]).length < 1e-4:
+        clean.pop()
+    return tube_closed(name, col, clean, (0, 0, 1), rad, 8, mat)
 
 
 def body_x(y, z):
@@ -454,11 +486,56 @@ def dashboard(col, M):
     smooth(dash, 35)
     made = [dash]
     # carbon inlay band across the face, vent slot and ambient strip
-    made.append(K.box("Dash_Trim_Carbon", col, (0, -0.585, 0.83), (1.42, 0.012, 0.055), M["carbon"]))
-    made.append(K.box("Dash_Vent_Slot", col, (0, -0.578, 0.895), (1.36, 0.008, 0.012), M["glossblack"]))
+    made.append(K.box("Dash_Trim_Carbon", col, (0, -0.585, 0.83), (1.06, 0.012, 0.055), M["carbon"]))
     made.append(K.box("Light_Ambient_Dash", col, (0, -0.588, 0.797), (1.40, 0.006, 0.004), M["ambient"]))
-    # glovebox seam
-    made.append(K.box("Dash_Glovebox_Seam", col, (-0.40, -0.612, 0.70), (0.38, 0.004, 0.003), M["glossblack"]))
+    # seam between the alcantara top and the leather face, with copper stitching
+    made.append(K.box("Dash_Seam", col, (0, -0.589, 0.902), (1.48, 0.004, 0.003), M["glossblack"]))
+    st = K.box("Dash_Stitch", col, (-0.74, -0.5915, 0.8975), (0.008, 0.002, 0.0015), M["stitch"])
+    a = st.modifiers.new("Array", "ARRAY")
+    a.count, a.use_relative_offset, a.use_constant_offset = 93, False, True
+    a.constant_offset_displace = (0.016, 0, 0)
+    made.append(st)
+    # centre vent: slot with vertical vanes (Array)
+    made.append(K.box("Dash_Vent_Slot", col, (0, -0.580, 0.872), (1.00, 0.010, 0.016), M["glossblack"]))
+    vane = K.box("Dash_Vent_Vane", col, (-0.49, -0.584, 0.872), (0.0025, 0.006, 0.014), M["alu"])
+    a = vane.modifiers.new("Array", "ARRAY")
+    a.count, a.use_relative_offset, a.use_constant_offset = 50, False, True
+    a.constant_offset_displace = (0.02, 0, 0)
+    made.append(vane)
+    # outboard vents: housing + 4 horizontal slats + adjuster tab
+    for sx, s_ in ((1, "L"), (-1, "R")):
+        x = sx * 0.64
+        made.append(K.prism(f"Dash_Vent_{s_}_Housing", col, K.rounded_rect(x, 0.845, 0.17, 0.065, 0.015, 3), "y",
+                            -0.600, -0.570, M["glossblack"]))
+        made.append(K.prism(f"Dash_Vent_{s_}_Bezel", col, K.rounded_rect(x, 0.845, 0.18, 0.075, 0.02, 3), "y",
+                            -0.596, -0.592, M["alu"]))
+        for k in range(4):
+            sl = K.box(f"Dash_Vent_{s_}_Slat_{k}", col, (x, -0.603, 0.822 + k * 0.015), (0.16, 0.012, 0.0025), M["trim"])
+            sl.rotation_euler = (-0.25, 0, 0)
+            made.append(sl)
+        made.append(K.box(f"Dash_Vent_{s_}_Tab", col, (x, -0.608, 0.845), (0.018, 0.006, 0.012), M["alu"]))
+        # tweeter grille on the dash top near the A-pillar
+        made.append(K.cylinder(f"Dash_Tweeter_{s_}", col, (sx * 0.60, -0.86, 0.947), 0.038, 0.006, "z", 24, M["speaker"]))
+        made.append(K.cylinder(f"Dash_Tweeter_{s_}_Ring", col, (sx * 0.60, -0.86, 0.946), 0.042, 0.005, "z", 24, M["alu"]))
+    # defrost slot along the windshield base
+    made.append(K.box("Dash_Defrost_Slot", col, (0, -0.94, 0.944), (1.10, 0.025, 0.006), M["glossblack"]))
+    # hard-key row under the centre screen: hazard + 5 shortcut keys
+    for k in range(6):
+        x = 0.16 - k * 0.042
+        made.append(K.box(f"Dash_Key_{k}", col, (x, -0.594, 0.768), (0.036, 0.008, 0.018),
+                          M["stitch"] if k == 0 else M["glossblack"]))
+        made.append(K.box(f"Dash_Key_{k}_Icon", col, (x, -0.5985, 0.768), (0.012, 0.001, 0.003), M["lens"]))
+    made.append(K.box("Dash_Key_Bezel", col, (0.055, -0.590, 0.768), (0.26, 0.006, 0.026), M["alu"]))
+    # driver knee pad and start button
+    made.append(pad("Dash_Knee_Pad", col, DRIVER_X - 0.17, DRIVER_X + 0.17, -0.655, 0.60, 0.05, 0.12, 0.02,
+                    M["leather"], axis="x"))
+    made.append(K.cylinder("Start_Button", col, (DRIVER_X - 0.25, -0.593, 0.77), 0.016, 0.01, "y", 20, M["glossblack"]))
+    made.append(K.cylinder("Start_Button_Ring", col, (DRIVER_X - 0.25, -0.590, 0.77), 0.019, 0.006, "y", 20, M["stitch"]))
+    # glovebox: outline seams + touch release
+    for nm, c, sz in (("Top", (-0.40, -0.600, 0.745), (0.42, 0.004, 0.003)), ("Bottom", (-0.40, -0.635, 0.64), (0.42, 0.004, 0.003)),
+                      ("Side_0", (-0.19, -0.615, 0.695), (0.003, 0.004, 0.10)), ("Side_1", (-0.61, -0.615, 0.695), (0.003, 0.004, 0.10))):
+        made.append(K.box(f"Dash_Glovebox_Seam_{nm}", col, c, sz, M["glossblack"]))
+    made.append(K.box("Dash_Glovebox_Touch", col, (-0.40, -0.603, 0.725), (0.03, 0.003, 0.006), M["lens"]))
     return made
 
 
@@ -550,11 +627,47 @@ def console(col, M):
     for k, x in enumerate((-0.05, 0.05)):
         made.append(K.cylinder(f"Console_Cupholder_{k}", col, (x, -0.17, 0.637), 0.040, 0.004, "z", 20, M["glossblack"]))
         made.append(K.cylinder(f"Console_Cupholder_Ring_{k}", col, (x, -0.17, 0.640), 0.043, 0.002, "z", 20, M["alu"]))
-    arm = K.loft("Console_Armrest", col,
-                 [[Vector((x * k, y, z)) for (x, z) in K.rounded_rect(0, 0.665, 0.22, 0.06, 0.025, 3)]
-                  for y, k in ((0.0, 0.92), (0.02, 1.0), (0.38, 1.0), (0.41, 0.92))], mat=M["leather"])
-    subsurf(arm)
-    made.append(arm)
+    # padded armrest: soft crowned cushion, piping welt, centre stitch, hinge seam, storage lid base
+    made.append(K.box("Console_Armrest_Base", col, (0, 0.205, 0.628), (0.215, 0.43, 0.02), M["carbon"]))
+    made.append(pad("Console_Armrest", col, -0.005, 0.415, 0.0, 0.668, 0.215, 0.058, 0.026, M["leather"], end_r=0.03))
+    made.append(piping("Console_Armrest_Piping", col, 0.0, 0.205, 0.214, 0.418, 0.028, 0.692, M["leather"]))
+    st = K.box("Console_Armrest_Stitch", col, (0.0, 0.02, 0.7015), (0.0015, 0.009, 0.0015), M["stitch"])
+    a = st.modifiers.new("Array", "ARRAY")
+    a.count, a.use_relative_offset, a.use_constant_offset = 24, False, True
+    a.constant_offset_displace = (0, 0.016, 0)
+    made.append(st)
+    for sx in (1, -1):
+        stt = K.box(f"Console_Armrest_Stitch_{'L' if sx > 0 else 'R'}", col, (sx * 0.08, 0.02, 0.699), (0.0015, 0.009, 0.0015),
+                    M["stitch"])
+        a = stt.modifiers.new("Array", "ARRAY")
+        a.count, a.use_relative_offset, a.use_constant_offset = 24, False, True
+        a.constant_offset_displace = (0, 0.016, 0)
+        made.append(stt)
+    made.append(K.box("Console_Armrest_Hinge", col, (0, 0.40, 0.642), (0.20, 0.012, 0.012), M["alu"]))
+    # drive-mode rotary knob, start / mode keys, volume roller
+    made.append(K.cylinder("Console_Mode_Knob", col, (0, -0.275, 0.65), 0.024, 0.026, "z", 32, M["alu"]))
+    knurl = K.box("Console_Mode_Knob_Knurl", col, (0, -0.275, 0.652), (0.003, 0.004, 0.018), M["trim"])
+    knurl.data.transform(Matrix.Translation((0.0245, 0.0, 0.0)))
+    U.remove_object("Console_Knurl_Pivot")
+    piv = U.empty("Console_Knurl_Pivot", col, (0, -0.275, 0.652), size=0.02)
+    piv.rotation_euler = (0, 0, 2 * math.pi / 36)
+    a = knurl.modifiers.new("Array", "ARRAY")
+    a.count, a.use_relative_offset, a.use_object_offset, a.offset_object = 36, False, True, piv
+    made.append(knurl)
+    made.append(K.cylinder("Console_Mode_Knob_Ring", col, (0, -0.275, 0.638), 0.031, 0.006, "z", 32, M["ambient"]))
+    for k, x in enumerate((-0.075, -0.045, 0.045, 0.075)):
+        made.append(K.box(f"Console_Key_{k}", col, (x, -0.275, 0.639), (0.024, 0.03, 0.006), M["glossblack"]))
+        made.append(K.box(f"Console_Key_{k}_Icon", col, (x, -0.284, 0.6425), (0.010, 0.003, 0.001), M["lens"]))
+    made.append(K.cylinder("Console_Volume_Roller", col, (0.0, -0.475, 0.646), 0.012, 0.03, "x", 24, M["alu"]))
+    # cup holders with rubber inserts
+    for k, x in enumerate((-0.05, 0.05)):
+        made.append(K.cylinder(f"Console_Cupholder_Insert_{k}", col, (x, -0.17, 0.6385), 0.034, 0.003, "z", 20, M["rubber"]))
+    # carbon side inlays, USB-C ports
+    for sx in (1, -1):
+        made.append(K.box(f"Console_Side_Carbon_{'L' if sx > 0 else 'R'}", col, (sx * 0.1165, -0.08, 0.53),
+                          (0.004, 0.70, 0.06), M["carbon"]))
+    for k, x in enumerate((-0.03, 0.03)):
+        made.append(K.box(f"Console_USB_C_{k}", col, (x, -0.835, 0.55), (0.012, 0.012, 0.0045), M["glossblack"]))
     # floating look: ambient strip under the console sides
     for sx in (1, -1):
         made.append(K.box(f"Light_Ambient_Console_{'L' if sx > 0 else 'R'}", col,
@@ -654,22 +767,46 @@ def door_card(col, M, door, y0, y1):
     xm = min(xs)
     parts = [card]
     zarm = 0.64
-    arm = K.loft(name + "_Armrest", col,
-                 [[Vector((xm + 0.01 - x * k, y, z)) for (x, z) in K.rounded_rect(0.04, zarm, 0.08, 0.05, 0.02, 3)]
-                  for y, k in ((y0 + 0.10, 0.85), (y0 + 0.12, 1.0), (y1 - 0.12, 1.0), (y1 - 0.10, 0.85))],
-                 mat=M["leather"])
-    subsurf(arm)
+    arm = pad(name + "_Armrest", col, y0 + 0.10, y1 - 0.10, xm - 0.03, zarm, 0.075, 0.05, 0.02, M["leather"],
+              end_r=0.03)
     parts.append(arm)
-    parts.append(K.box(name + "_Opener", col, (xm - 0.012, y0 + 0.16, 0.86), (0.012, 0.09, 0.022), M["alu"]))
-    parts.append(K.box(name + "_Pull", col, (xm - 0.02, (y0 + y1) / 2, zarm + 0.06), (0.03, 0.16, 0.012), M["alu"]))
+    parts.append(piping(name + "_Armrest_Piping", col, xm - 0.03, (y0 + y1) / 2, 0.074, (y1 - y0) - 0.20, 0.022,
+                        zarm + 0.022, M["leather"]))
+    st = K.box(name + "_Armrest_Stitch", col, (xm - 0.03, y0 + 0.12, zarm + 0.0315), (0.0015, 0.009, 0.0015), M["stitch"])
+    a = st.modifiers.new("Array", "ARRAY")
+    a.count, a.use_relative_offset, a.use_constant_offset = max(2, int(((y1 - y0) - 0.24) / 0.016)), False, True
+    a.constant_offset_displace = (0, 0.016, 0)
+    parts.append(st)
+    # chrome inner opener in a gloss-black recess
+    parts.append(K.box(name + "_Opener_Recess", col, (xm - 0.004, y0 + 0.16, 0.86), (0.008, 0.11, 0.04), M["glossblack"]))
+    parts.append(K.box(name + "_Opener", col, (xm - 0.012, y0 + 0.16, 0.86), (0.012, 0.09, 0.016), M["alu"]))
+    # grab handle: curved bar on two posts
+    yc = (y0 + y1) / 2
+    hz = zarm + 0.085
+    rings = [K.circle(Vector((xm - 0.045, yc + t, hz + 0.01 * math.cos(t / 0.09 * math.pi / 2))), 0.009, 10, "x",
+                      scale=(1.0, 1.4)) for t in (-0.09, -0.06, -0.03, 0.0, 0.03, 0.06, 0.09)]
+    gh = K.loft(name + "_Grab_Handle", col, rings, mat=M["alu"])
+    smooth(gh)
+    parts.append(gh)
+    for k, t in enumerate((-0.085, 0.085)):
+        parts.append(K.box(f"{name}_Grab_Post_{k}", col, (xm - 0.024, yc + t, hz), (0.045, 0.014, 0.014), M["trim"]))
+    # carbon inlay strip and door pocket
+    parts.append(K.box(name + "_Carbon_Inlay", col, (xm - 0.003, yc, zt - 0.105), (0.004, (y1 - y0) - 0.14, 0.04),
+                       M["carbon"]))
+    parts.append(K.box(name + "_Pocket", col, (xm - 0.035, yc + 0.04, 0.42), (0.05, (y1 - y0) - 0.30, 0.09), M["trim"]))
     sp = K.cylinder(name + "_Speaker", col, (xm - 0.004, y0 + 0.17, 0.47), 0.075, 0.008, "x", 24, M["speaker"])
     parts.append(sp)
     parts.append(K.box("Light_Ambient_" + name, col, (xm - 0.006, (y0 + y1) / 2, zt - 0.075),
                        (0.004, (y1 - y0) - 0.10, 0.004), M["ambient"]))
+    nsw = 4 if "F" in door[-2:] else 1
+    parts.append(K.box(name + "_Switch_Panel", col, (xm - 0.035, y0 + 0.17 + 0.02 * (nsw - 1), zarm + 0.029),
+                       (0.05, 0.05 + 0.04 * (nsw - 1), 0.004), M["carbon"]))
+    for k in range(nsw):
+        parts.append(K.box(f"{name}_Window_Switch_{k}", col, (xm - 0.035, y0 + 0.17 + k * 0.04, zarm + 0.034),
+                           (0.024, 0.026, 0.008), M["glossblack"]))
     if "F" in door[-2:]:
-        for k in range(2):
-            parts.append(K.box(f"{name}_Window_Switch_{k}", col, (xm - 0.05, y0 + 0.15 + k * 0.04, zarm + 0.027),
-                               (0.025, 0.025, 0.008), M["glossblack"]))
+        parts.append(K.box(name + "_Mirror_Pad", col, (xm - 0.012, y0 + 0.26, 0.80), (0.01, 0.05, 0.03), M["glossblack"]))
+        parts.append(K.box(name + "_Lock_Key", col, (xm - 0.012, y0 + 0.26, 0.86), (0.01, 0.025, 0.018), M["glossblack"]))
     for ob in parts:
         K.parent_keep(ob, dob)
     # mirrored copies on the right doors

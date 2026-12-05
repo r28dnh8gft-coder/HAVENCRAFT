@@ -106,7 +106,7 @@ BODY_TUMBLEHOME = 0.085          # shoulder -> beltline inset
 UPPER_SLAB = 0.065               # height of the angled slab above the crease
 ROOF_CROWN = 0.050               # roof edge below centreline
 HOOD_CROWN = 0.040
-HOOD_RIB_HEIGHT = 0.010          # two longitudinal hood ribs
+HOOD_RIB_HEIGHT = 0.000          # two longitudinal hood ribs
 HOOD_RIB_X = 0.42                # rib position as fraction of hood half width
 # end shaping (nose rake / tail cut-off), metres: (top, bottom, side)
 NOSE_SHAPE = (0.20, 0.030, 0.060)
