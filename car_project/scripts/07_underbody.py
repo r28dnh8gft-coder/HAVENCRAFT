@@ -82,9 +82,6 @@ def underbody(col, mat, plastic):
     for k in range(7):
         x = -0.6 + k * 0.2
         made.append(K.box(f"Underbody_Rib_{k}", col, (x, (y0 + y1) / 2, zb + 0.003), (0.03, y1 - y0 - 0.1, 0.008), mat))
-    # front and rear sub-frame covers between the wheels
-    for nm, yc, ln in (("Front", C.AXLE_Y_FRONT, 0.98), ("Rear", C.AXLE_Y_REAR, 0.98)):
-        made.append(K.box(f"Underbody_Subframe_Cover_{nm}", col, (0, yc, zb + 0.07), (1.0, ln, 0.03), plastic))
     return made
 
 

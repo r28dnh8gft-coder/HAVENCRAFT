@@ -240,8 +240,12 @@ def build_tire(col, M):
     bm = bmesh.new()
     depth = 0.008
     for ri, (z0, z1) in enumerate(ribs):
-        gap = 0.0045 if ri in (0, 4) else 0.0018           # transverse grooves / sipes
-        slant = 0.004 * (1 if ri < 2 else -1 if ri > 2 else 0)
+        # performance tread: continuous centre ribs, angled (directional V) shoulder grooves,
+        # fine sipes on the intermediate ribs
+        gap = {0: 0.0055, 4: 0.0055, 1: 0.0012, 3: 0.0012}.get(ri, 0.0)
+        slant = {0: 0.012, 4: 0.012, 1: 0.006, 3: 0.006}.get(ri, 0.0) * (1 if ri < 2 else -1)
+        if ri in (0, 4):
+            slant = 0.012 if ri == 0 else -0.012
         x0, x1 = gap / 2, pitch - gap / 2
         v = []
         for (xa, zz) in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
@@ -262,7 +266,8 @@ def build_tire(col, M):
     arr.use_relative_offset = False
     arr.use_constant_offset = True
     arr.constant_offset_displace = (pitch, 0, 0)
-    arr.use_merge_vertices = False
+    arr.use_merge_vertices = True          # continuous centre ribs fuse into closed bands
+    arr.merge_threshold = 0.0002
     # circle path in the YZ plane... built in local XY then rotated so the tread wraps the X axis
     cu = bpy.data.curves.new("Tire_Tread_Path", "CURVE")
     cu.dimensions = "3D"
