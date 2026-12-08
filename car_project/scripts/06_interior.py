@@ -854,6 +854,68 @@ def belts(col, M):
     return made
 
 
+def extras(col, M):
+    made = []
+    # roof grab handles (front passenger + rear outboard), U-shaped on the roof rail
+    for nm, sx, yc in (("FR", -1, -0.28), ("RL", 1, 0.62), ("RR", -1, 0.62)):
+        xr = sx * (D.roof_half_width(yc) - 0.05)
+        zr = D.top_z(yc) - C.ROOF_CROWN - 0.09
+        rings = []
+        for k in range(9):
+            t = k / 8
+            a = math.pi * t
+            yy = yc - 0.11 * math.cos(a)
+            dx = -sx * 0.045 * math.sin(a)
+            rings.append(K.circle(Vector((xr + dx, yy, zr - 0.012 * math.sin(a))), 0.010, 10, "y", scale=(0.8, 1.2)))
+        h = K.loft(f"Grab_Handle_{nm}", col, rings, mat=M["trim"])
+        smooth(h)
+        made.append(h)
+    # rear passenger vents + mini climate screen on the back of the console
+    for sx in (1, -1):
+        made.append(K.prism(f"Rear_Vent_{'L' if sx > 0 else 'R'}", col, K.rounded_rect(sx * 0.045, 0.49, 0.07, 0.04, 0.008, 2),
+                            "y", 0.418, 0.428, M["glossblack"]))
+        for k in range(3):
+            made.append(K.box(f"Rear_Vent_{'L' if sx > 0 else 'R'}_Slat_{k}", col, (sx * 0.045, 0.431, 0.478 + k * 0.012),
+                              (0.064, 0.006, 0.002), M["alu"]))
+    rs = K.box("Screen_Rear_Climate", col, (0, 0.429, 0.555), (0.12, 0.004, 0.045), M["screen_climate"])
+    me = rs.data
+    uvl = me.uv_layers.new(name="UVMap")
+    for p in me.polygons:
+        for li in p.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co
+            uvl.data[li].uv = (0.5 - v.x / 0.12, v.z / 0.045 + 0.5)
+    made.append(rs)
+    for sx in (1, -1):
+        made.append(K.cylinder(f"Rear_USB_C_{'L' if sx > 0 else 'R'}", col, (sx * 0.075, 0.428, 0.40), 0.007, 0.004, "y", 12,
+                               M["glossblack"]))
+    # seat-back map pockets on the front seats (parented to the backrests)
+    for s_ in ("L", "R"):
+        bk = bpy.data.objects.get(f"Seat_F{s_}_Backrest")
+        if bk is None:
+            continue
+        pk = pad(f"Seat_F{s_}_Back_Pocket", col, 0.18, 0.42, 0.0, 0.088, 0.34, 0.012, 0.005, M["alcantara"], axis="x")
+        pk.data.transform(Matrix.Translation((0, 0, 0)))
+        pk.parent = bk
+        # pad() builds along X between 0.18..0.42 -> recentre to the backrest axis and stand it up
+        for v in pk.data.vertices:
+            x, y, z = v.co
+            v.co = Vector((y, x * 0 + 0.088 + (z - 0.088), x))
+        made.append(pk)
+        st = K.box(f"Seat_F{s_}_Back_Pocket_Edge", col, (0, 0.096, 0.42), (0.34, 0.006, 0.012), M["leather"])
+        st.parent = bk
+        made.append(st)
+    # parcel-shelf speakers and rear reading lamps
+    for sx in (1, -1):
+        made.append(K.cylinder(f"Parcel_Speaker_{'L' if sx > 0 else 'R'}", col, (sx * 0.45, 1.72, 1.079), 0.07, 0.004, "z", 32,
+                               M["speaker"]))
+        made.append(K.cylinder(f"Parcel_Speaker_{'L' if sx > 0 else 'R'}_Ring", col, (sx * 0.45, 1.72, 1.0785), 0.075, 0.003,
+                               "z", 32, M["alu"]))
+        yr = 1.0
+        made.append(K.box(f"Reading_Lamp_Rear_{'L' if sx > 0 else 'R'}", col,
+                          (sx * 0.45, yr, D.top_z(yr) - C.ROOF_CROWN * 0.5 - 0.03), (0.05, 0.03, 0.004), M["lens"]))
+    return made
+
+
 def roof_items(col, M):
     made = []
     yc = -0.15
@@ -931,6 +993,7 @@ def main():
         door_card(col, M, door, y0, y1)
     belts(col, M)
     roof_items(col, M)
+    extras(col, M)
     headliner()
     dg = bpy.context.evaluated_depsgraph_get()
     tris = 0

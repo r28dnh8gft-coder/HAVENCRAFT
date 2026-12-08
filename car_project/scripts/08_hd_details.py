@@ -443,8 +443,8 @@ def drive_unit(col, M, tag, yc, sgn):
     # orange HV cables from the inverter towards the battery
     for k, dx in enumerate((-0.03, 0.03)):
         made.append(tube(f"Drive_Unit_{tag}_HV_Cable_{k}", col,
-                         [Vector((dx, yc - sgn * 0.13, z + 0.16)), Vector((dx, yc - sgn * 0.30, z + 0.06)),
-                          Vector((dx * 2, yc - sgn * 0.48, 0.24))], 0.011, M["orange"]))
+                         [Vector((dx, yc + sgn * 0.13, z + 0.16)), Vector((dx, yc + sgn * 0.30, z + 0.06)),
+                          Vector((dx * 2, yc + sgn * 0.48, 0.24))], 0.011, M["orange"]))
     # drive shafts with CV boots
     for sx, s in ((1, "L"), (-1, "R")):
         x_in = 0.28 if sx > 0 else -0.21
