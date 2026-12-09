@@ -815,7 +815,12 @@ def build(M, bike_parts):
                              scratches=0.25, scratch_color=(0.35, 0.35, 0.35), dirt=0.4, dirt_mode='all',
                              bump=(150.0, 0.02))
     M["liner"] = matlib.pbr("M_Helmet_Liner", (0.02, 0.02, 0.022), rough=0.9, bump=(2000.0, 0.4), sheen=0.6)
-    helmet(M, (2.18, 0.75, top_z + 0.14), math.radians(-25))
+    # sit the helmet on the boulder: ray-cast down onto its surface
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit, hp, *_ = bpy.context.scene.ray_cast(dg, Vector((2.18, 0.75, 10.0)), Vector((0, 0, -1)))
+    hz = hp.z if hit else top_z
+    helmet(M, (2.18, 0.75, hz + 0.128), math.radians(-25))
     # trail marker + cairn
     wood = simple_material("M_Wood_Weathered", (0.20, 0.15, 0.10), rough=0.85, bump=0.6, bump_scale=40.0,
                            noise_col=(0.32, 0.27, 0.20))
