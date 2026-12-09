@@ -1,4 +1,4 @@
-loft_scene/work/
-loft_scene/export/
-__pycache__/
 *.blend1
+__pycache__/
+loft_scene/export/
+loft_scene/work/

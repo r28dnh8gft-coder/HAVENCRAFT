@@ -1,6 +1,6 @@
 """Procedural downhill full-suspension bike, modeled after the layout of a
 Santa Cruz V10 (29", VPP twin-link, vertical coil shock in the front
-triangle, dual-crown fork).  No logos or trademarks are reproduced.
+triangle, dual-crown fork).  No real-brand logos: decals use made-up names.
 
 Usage:
     python build_bike.py [--render] [--samples N] [--pct P]   (bpy module)
@@ -15,6 +15,7 @@ import math
 import time
 import bpy
 import bmesh
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -273,6 +274,11 @@ def mat(name, color, rough=0.4, metal=0.0, coat=0.0, flake=False, emis=None):
 
 
 def materials():
+    import matlib
+    return matlib.library()
+
+
+def materials_plain():
     return dict(
         paint=mat("M_Frame_Paint", (0.012, 0.16, 0.13), rough=0.38, metal=0.65, coat=1.0, flake=True),
         paint2=mat("M_Frame_Accent", (0.85, 0.82, 0.74), rough=0.35, coat=1.0),
@@ -706,16 +712,25 @@ def brakes_and_cables(M, lever_pts):
               leg(0.30) + Vector((-0.03, 0.105, 0)), fc + Vector((0.01, 0.01, 0.02))]
     bm_tube(bm, hose_f, 0.0028, segs=8, n=14)
     lr = lever_pts[-1]
-    hose_r = [lr, lr + Vector((0.05, 0.10, -0.09)), HT_BOT + Vector((0.00, 0.035, 0.02)),
-              P(0.80, 0.70, 0.036), P(0.62, 0.50, 0.040), P(0.50, 0.42, 0.040), LS + Vector((0, 0.05, 0.02)),
-              P(0.26, 0.37, 0.068), P(0.16, 0.39, 0.078), rc + Vector((0.02, 0.012, -0.01))]
+    # internal routing: into the frame at the head-tube ports, out at the BB
+    port = HT_BOT + Vector((-0.055, 0, -0.035))
+    exit_ = P(0.600, 0.418)
+    hose_r = [lr, lr + Vector((0.05, 0.10, -0.09)), port + Vector((0.03, 0.06, 0.03)),
+              port + Vector((0.0, 0.040, 0.0)), port + Vector((-0.004, 0.026, -0.002))]
     bm_tube(bm, hose_r, 0.0028, segs=8, n=12)
-    # rear derailleur housing along the drive side
+    hose_r2 = [exit_ + Vector((0.004, 0.026, 0.004)), exit_ + Vector((0, 0.038, 0)), LS + Vector((0, 0.05, 0.02)),
+               P(0.26, 0.37, 0.068), P(0.16, 0.39, 0.078), rc + Vector((0.02, 0.012, -0.01))]
+    bm_tube(bm, hose_r2, 0.0028, segs=8, n=12)
+    # rear derailleur housing, drive side
     sh = lr + Vector((-0.01, 0.03, -0.035))
-    hose_d = [sh, sh + Vector((0.06, 0.02, -0.10)), HT_BOT + Vector((0.0, -0.035, 0.01)),
-              P(0.80, 0.70, -0.036), P(0.62, 0.50, -0.040), P(0.50, 0.41, -0.040), LS + Vector((0, -0.05, 0.03)),
-              P(0.26, 0.375, -0.070), P(0.12, 0.375, -0.080), RA + Vector((-0.02, -0.085, -0.06))]
+    hose_d = [sh, sh + Vector((0.06, 0.02, -0.10)), port + Vector((0.03, -0.06, 0.02)),
+              port + Vector((0.0, -0.040, 0.0)), port + Vector((-0.004, -0.026, -0.002))]
     bm_tube(bm, hose_d, 0.0026, segs=8, n=12)
+    hose_d2 = [exit_ + Vector((0.004, -0.026, 0.004)), exit_ + Vector((0, -0.038, 0)), LS + Vector((0, -0.05, 0.03)),
+               P(0.26, 0.375, -0.070), P(0.12, 0.375, -0.080), RA + Vector((-0.02, -0.085, -0.06))]
+    bm_tube(bm, hose_d2, 0.0026, segs=8, n=12)
+    for sy in (-1, 1):   # exit grommets
+        bm_cyl(bm, exit_ + Vector((0, sy * 0.030, 0)), exit_ + Vector((0, sy * 0.036, 0)), 0.0065, segs=16)
     out.append(obj_from_bm("Hoses_Cables", bm, M["hose"], cn))
     return out
 
@@ -832,8 +847,9 @@ def drivetrain(M):
     for i in range(len(links_pts) - 1):
         a, b = links_pts[i], links_pts[i + 1]
         for sy in (-0.0045, 0.0045):
-            bm_tube(bm, [a + Vector((0, sy, 0)), b + Vector((0, sy, 0))], 0.0032, segs=6, ovality=1.0)
-        bm_cyl(bm, a + Vector((0, -0.005, 0)), a + Vector((0, 0.005, 0)), 0.0024, segs=6)
+            bm_tube(bm, [a + Vector((0, sy, 0)), b + Vector((0, sy, 0))], 0.0008, segs=8, ovality=4.2)
+        bm_cyl(bm, a + Vector((0, -0.0056, 0)), a + Vector((0, 0.0056, 0)), 0.0019, segs=8)
+        bm_cyl(bm, a + Vector((0, -0.0038, 0)), a + Vector((0, 0.0038, 0)), 0.0036, segs=10)
     out.append(obj_from_bm("Chain", bm, M["chain"], cn, auto=0))
     return out
 
@@ -966,9 +982,8 @@ def render_setup():
 
 
 # ---------------------------------------------------------------- main ----
-def main():
-    clear()
-    M = materials()
+def build_bike(M):
+    """Build every bike part; returns the list of objects."""
     parts = []
     parts += frame(M)
     parts += swingarm(M)
@@ -982,35 +997,59 @@ def main():
     parts += seat(M)
     parts += wheel(M, "Wheel_Rear", RA, 0.100, drive=True)
     parts += wheel(M, "Wheel_Front", FA, 0.110, drive=False)
-    studio(M)
-    cams = lights_cameras()
-    render_setup()
-    os.makedirs(OUT, exist_ok=True)
+    import details
+    parts += details.add(sys.modules[__name__], M, parts, lever_pts, clamp)
+    import logos
+    parts += logos.add(sys.modules[__name__], M, parts)
+    return parts
+
+
+def count_tris(objs):
     tris = 0
     dg = bpy.context.evaluated_depsgraph_get()
-    for o in parts:
+    for o in objs:
+        if o.type != 'MESH':
+            continue
         e = o.evaluated_get(dg)
         me = e.to_mesh()
         me.calc_loop_triangles()
         tris += len(me.loop_triangles)
         e.to_mesh_clear()
-    print(f"parts={len(parts)}  triangles={tris}")
-    print(f"geometry: wheelbase={(FA - RA).length * 1000:.0f} mm  front axle={tuple(round(v, 3) for v in FA)}")
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "dh_bike.blend"))
-    # GLB of the bike only
+    return tris
+
+
+def export_glb(parts, path):
     for o in bpy.context.view_layer.objects:
         o.select_set(o in parts)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "dh_bike.glb"), export_format='GLB',
-                              use_selection=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True)
+
+
+def render_cams(cams, prefix):
+    for cam in cams:
+        bpy.context.scene.camera = cam
+        bpy.context.scene.render.filepath = os.path.join(OUT, f"{prefix}{cam.name}.png")
+        t = time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"rendered {cam.name} in {time.time() - t:.1f}s", flush=True)
+
+
+def main():
+    clear()
+    M = materials()
+    parts = build_bike(M)
+    studio(M)
+    cams = lights_cameras()
+    render_setup()
+    os.makedirs(OUT, exist_ok=True)
+    print(f"parts={len(parts)}  triangles={count_tris(parts)}")
+    print(f"geometry: wheelbase={(FA - RA).length * 1000:.0f} mm  front axle={tuple(round(v, 3) for v in FA)}")
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "dh_bike.blend"))
+    export_glb(parts, os.path.join(OUT, "dh_bike.glb"))
     print(f"BUILD OK in {time.time() - T0:.1f}s")
     if DO_RENDER:
-        for cam in cams:
-            bpy.context.scene.camera = cam
-            bpy.context.scene.render.filepath = os.path.join(OUT, f"render_{cam.name}.png")
-            t = time.time()
-            bpy.ops.render.render(write_still=True)
-            print(f"rendered {cam.name} in {time.time() - t:.1f}s")
+        render_cams(cams, "render_")
     print(f"TOTAL {time.time() - T0:.1f}s")
 
 
-main()
+if __name__ == "__main__":
+    main()
