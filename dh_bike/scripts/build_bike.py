@@ -6,7 +6,7 @@ Usage:
     python build_bike.py [--render] [--samples N] [--pct P]   (bpy module)
     blender -b -P build_bike.py -- [--render]
 
-Outputs (../out):  dh_bike.blend, dh_bike.glb, render_*.png
+Outputs (../out):  hoverla_hv10.blend, hoverla_hv10.glb, render_*.png
 Units: meters.  X = forward, Z = up, Y = lateral (drive side is -Y).
 """
 import sys
@@ -453,16 +453,7 @@ def frame(M):
     bm_cyl(bm, P(0.360, 0.865) - st_dir * 0.025, P(0.360, 0.865) + st_dir * 0.004, 0.0205, segs=24)
     bm_box(bm, P(0.345, 0.850, -0.0), (0.012, 0.012, 0.03))
     ob2 = obj_from_bm("Frame_SeatClamp", bm, M["black"], cn)
-    bm = bmesh.new()
-    # thin accent band around the top tube and the down tube (paint2)
-    for pts, r, ov in ((tt, None, 1.25), (dt, None, 1.15)):
-        cp = catmull(pts, 10)
-        mid = len(cp) // 2
-        band = cp[mid - 1: mid + 1]
-        rad = 0.0245 if pts is tt else 0.0355
-        bm_tube(bm, [band[0], band[0].lerp(band[1], 0.5), band[1]], rad, segs=24, ovality=ov)
-    ob3 = obj_from_bm("Frame_AccentBands", bm, M["paint2"], cn)
-    return [ob, ob2, ob3]
+    return [ob, ob2]
 
 
 def swingarm(M):
@@ -958,6 +949,8 @@ def lights_cameras():
         cam("CAM_Linkage_Detail", (0.62, -0.85, 0.68), (0.44, 0.0, 0.54), 50),
         cam("CAM_Cockpit", (-0.15, -0.85, 1.55), (0.88, 0.0, 0.95), 35),
         cam("CAM_NonDrive", (0.9, 3.0, 0.9), (0.62, 0.0, 0.55), 50),
+        cam("CAM_Front_Plate", (2.05, -0.75, 1.05), (0.98, 0.0, 0.92), 50),
+        cam("CAM_Fork_Detail", (1.55, -0.62, 0.62), (1.12, -0.08, 0.62), 50),
     ]
     scn.camera = cams[0]
     return cams
@@ -1000,7 +993,7 @@ def build_bike(M):
     import details
     parts += details.add(sys.modules[__name__], M, parts, lever_pts, clamp)
     import logos
-    parts += logos.add(sys.modules[__name__], M, parts)
+    parts += logos.add(sys.modules[__name__], M, parts, clamp)
     return parts
 
 
@@ -1043,8 +1036,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"parts={len(parts)}  triangles={count_tris(parts)}")
     print(f"geometry: wheelbase={(FA - RA).length * 1000:.0f} mm  front axle={tuple(round(v, 3) for v in FA)}")
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "dh_bike.blend"))
-    export_glb(parts, os.path.join(OUT, "dh_bike.glb"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "hoverla_hv10.blend"))
+    export_glb(parts, os.path.join(OUT, "hoverla_hv10.glb"))
     print(f"BUILD OK in {time.time() - T0:.1f}s")
     if DO_RENDER:
         render_cams(cams, "render_")

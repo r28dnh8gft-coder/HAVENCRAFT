@@ -259,5 +259,10 @@ def library():
                 rough_var=(20.0, 0.06), scratches=0.4, scratch_color=(0.8, 0.8, 0.8)),
         floor=pbr("M_Studio", (0.42, 0.42, 0.43), rough=0.7),
         orange=pbr("M_Accent_Orange", (0.85, 0.22, 0.02), rough=0.35, coat=0.8),
+        plate=pbr("M_RacePlate_Plastic", (0.82, 0.82, 0.80), rough=0.42, bump=(600.0, 0.03),
+                  rough_var=(9.0, 0.1), scratches=0.5, scratch_color=(0.55, 0.55, 0.53), dirt=0.22,
+                  dirt_mode='all'),
+        blue=pbr("M_Ribbon_Blue", (0.0, 0.20, 0.62), rough=0.7, sheen=0.5, bump=(900.0, 0.2)),
+        yellow=pbr("M_Ribbon_Yellow", (0.95, 0.70, 0.0), rough=0.7, sheen=0.5, bump=(900.0, 0.2)),
         logo_free=pbr("M_Decal_White", (0.75, 0.73, 0.70), rough=0.4, coat=1.0, dirt=0.5),
     )

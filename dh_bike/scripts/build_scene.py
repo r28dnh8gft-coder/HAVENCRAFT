@@ -1,6 +1,6 @@
 """Bike in the mountains.  Usage:
     python build_scene.py [--render] [--samples N] [--pct P] [--cams A,B]
-Outputs (../out): dh_bike_mountains.blend, mountains_<camera>.png
+Outputs (../out): hoverla_hv10_mountains.blend, mountains_<camera>.png
 """
 import os
 import sys
@@ -23,7 +23,7 @@ cams = mountains.build(M, parts)
 mountains.render_settings(samples, pct)
 os.makedirs(B.OUT, exist_ok=True)
 print(f"bike parts={len(parts)} triangles={B.count_tris(parts)}", flush=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(B.OUT, "dh_bike_mountains.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(B.OUT, "hoverla_hv10_mountains.blend"))
 print(f"SCENE BUILT in {time.time() - t0:.1f}s", flush=True)
 if "--render" in argv:
     B.render_cams([c for c in cams if not only or c.name in only], "mountains_")

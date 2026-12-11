@@ -126,7 +126,7 @@ def far_height(x, y):
 
 
 def build_far_terrain(mat):
-    NU, NV = 420, 220
+    NU, NV = 480, 360
     verts, forest = [], []
     for j in range(NV):
         v = j / (NV - 1)
@@ -218,8 +218,8 @@ def terrain_material():
     vor = g.node("ShaderNodeTexVoronoi", Scale=45.0)
     g.link(pos, vor.inputs["Vector"])
     peb = g.maprange(vor.outputs["Distance"], 0.0, 0.35, 1.0, 0.0)
-    dirt = g.mixcol(g.noise(pos, 6.0).outputs["Fac"], (0.075, 0.048, 0.028), (0.16, 0.11, 0.065))
-    dirt = g.mixcol(g.math('MULTIPLY', peb, 0.5), dirt, (0.16, 0.13, 0.10))
+    dirt = g.mixcol(g.noise(pos, 6.0).outputs["Fac"], (0.085, 0.050, 0.026), (0.18, 0.115, 0.060))
+    dirt = g.mixcol(g.math('MULTIPLY', peb, 0.3), dirt, (0.17, 0.13, 0.09))
     # rock on steep faces
     rock = g.mixcol(g.noise(pos, 1.5, detail=10).outputs["Fac"], (0.11, 0.10, 0.095), (0.26, 0.25, 0.23))
     steep = g.maprange(nz.outputs["Z"], 0.72, 0.86, 1.0, 0.0)
@@ -252,7 +252,6 @@ def far_material():
     g.link(pos, strata.inputs["Vector"])
     n2 = g.noise(pos, 0.0012, detail=12, rough=0.65, distortion=0.8)
     rock = g.mixcol(g.maprange(n2.outputs["Fac"], 0.3, 0.7, 0.0, 1.0), (0.055, 0.052, 0.05), (0.19, 0.17, 0.15))
-    rock = g.mixcol(g.maprange(strata.outputs["Fac"], 0, 1, 0.0, 0.12), rock, (0.22, 0.20, 0.18))
     forest = g.mixcol(n.outputs["Fac"], (0.012, 0.03, 0.012), (0.035, 0.055, 0.02))
     alp = g.mixcol(n.outputs["Fac"], (0.08, 0.09, 0.03), (0.17, 0.15, 0.08))
     zz = g.math('ADD', sp.outputs["Z"], g.maprange(n.outputs["Fac"], 0.3, 0.7, -90.0, 90.0))
@@ -325,7 +324,7 @@ def cloud_material():
     g.link(tc.outputs["Object"], mp.inputs["Vector"])
     mp.inputs["Scale"].default_value = (1.0, 2.2, 1.0)
     n = g.noise(mp.outputs[0], 0.00055, detail=12, rough=0.62, distortion=0.3)
-    dens = g.maprange(n.outputs["Fac"], 0.52, 0.70, 0.0, 1.0)
+    dens = g.maprange(n.outputs["Fac"], 0.57, 0.78, 0.0, 0.85)
     tr = g.node("ShaderNodeBsdfTransparent")
     dif = g.node("ShaderNodeBsdfTranslucent")
     dif.inputs["Color"].default_value = (0.95, 0.93, 0.92, 1)
@@ -576,11 +575,11 @@ def helmet(M, loc, rot_z):
     bm = bmesh.new()
     rows = []
     for i in range(7):
-        a = math.radians(-50 + 100 * i / 6)
+        a = math.radians(-58 + 116 * i / 6)
         row = []
         for k in range(4):
-            r = 0.152 + k * 0.016
-            row.append(bm.verts.new((math.cos(a) * r * 0.98, math.sin(a) * r * 0.82, 0.075 + k * 0.006)))
+            r = 0.138 + k * 0.011 * (1.0 - 0.35 * abs(i - 3) / 3)   # peak, shorter at the sides
+            row.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r * 0.80, 0.082 + k * 0.003)))
         rows.append(row)
     for r0, r1 in zip(rows[:-1], rows[1:]):
         for k in range(3):
@@ -612,6 +611,48 @@ def helmet(M, loc, rot_z):
     root.location = loc
     root.rotation_euler = (math.radians(-8), math.radians(4), rot_z)
     return root
+
+
+def flag_ribbon(mats, z, half):
+    """Blue-and-yellow ribbon knotted round the post, two tails in the wind."""
+    out = []
+    for col, dz in (("blue", 0.011), ("yellow", -0.011)):
+        bm = bmesh.new()
+        # loop round the square post
+        ring = [(half, half), (-half, half), (-half, -half), (half, -half)]
+        lo = [bm.verts.new((x * 1.02, y * 1.02, z + dz - 0.011)) for x, y in ring]
+        hi = [bm.verts.new((x * 1.02, y * 1.02, z + dz + 0.011)) for x, y in ring]
+        for i in range(4):
+            bm.faces.new((lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]))
+        # two tails from the corner, fluttering downwind (+X, -Y)
+        for tail, (ln, ph, spread) in enumerate(((0.36, 0.0, 0.25), (0.30, 1.7, -0.15))):
+            prev = None
+            steps = 28
+            for s in range(steps + 1):
+                t = s / steps
+                x = half + t * ln
+                y = -half - t * ln * spread + 0.035 * math.sin(t * 10.0 + ph) * t
+                zz = z - 0.10 * t * t + 0.012 * math.sin(t * 13.0 + ph)
+                twist = 0.5 * math.sin(t * 6.0 + ph) * t
+                w = 0.011
+                off = Vector((0.0, math.sin(twist) * w, math.cos(twist) * w))
+                c = Vector((x, y, zz + dz * math.cos(twist)))
+                a, b = bm.verts.new(c - off), bm.verts.new(c + off)
+                if prev:
+                    bm.faces.new((prev[0], a, b, prev[1]))
+                prev = (a, b)
+        me = bpy.data.meshes.new(f"Ribbon_{col}")
+        bm.to_mesh(me)
+        bm.free()
+        for p in me.polygons:
+            p.use_smooth = True
+        me.materials.append(mats[col])
+        ob = bpy.data.objects.new(f"Ribbon_{col}", me)
+        sd = ob.modifiers.new("T", 'SOLIDIFY')
+        sd.thickness = 0.0008
+        coll("Props").objects.link(ob)
+        out.append(ob)
+    return out
 
 
 def trail_marker(mats, loc):
@@ -656,7 +697,8 @@ def trail_marker(mats, loc):
     coll("Props").objects.link(band)
     root = bpy.data.objects.new("TrailMarker", None)
     coll("Props").objects.link(root)
-    for o in (post, sign, band):
+    parts = [post, sign, band] + flag_ribbon(mats, z=0.86, half=0.047)
+    for o in parts:
         o.parent = root
     root.location = loc
     root.rotation_euler = (math.radians(2.5), math.radians(-1.5), math.radians(-12))
@@ -712,7 +754,7 @@ def sky_and_sun():
     bm.free()
     me.materials.append(cloud_material())
     cl = bpy.data.objects.new("Clouds", me)
-    cl.location = (0, 4000, 2600)
+    cl.location = (0, 5000, 4300)
     coll("Environment").objects.link(cl)
     cl.visible_shadow = False
 
@@ -741,6 +783,8 @@ def cameras():
         cam("MTN_Wide", (-3.6, -6.8, 1.55), (0.9, 0.0, 1.35), 24, fstop=11),
         cam("MTN_Side", (0.65, -3.7, 0.50), (0.65, 0.0, 0.72), 35, fstop=5.6, focus=3.7),
         cam("MTN_Detail", (0.05, -0.95, 0.52), (0.40, 0.0, 0.44), 50, fstop=2.2, focus=0.98),
+        cam("MTN_Front", (2.75, -0.95, 1.02), (1.0, 0.0, 0.86), 45, fstop=2.8,
+            focus=(Vector((1.0, 0.0, 0.88)) - Vector((2.75, -0.95, 1.02))).length),
     ]
 
 
@@ -796,7 +840,7 @@ def build(M, bike_parts):
     if lc:
         lc.exclude = True
 
-    particles(near, "Grass", None, 300000, "grass", 0.85, 0.55, seed=1, collection=grass_col)
+    particles(near, "Grass", None, 450000, "grass", 0.85, 0.55, seed=1, collection=grass_col)
     particles(near, "Flowers", None, 2600, "flowers", 1.0, 0.4, seed=2, collection=flower_col)
     particles(near, "Rocks", None, 900, "rocks", 0.06, 0.85, seed=3, collection=rock_col)
     particles(near, "Forest", None, 9000, "forest", 13.0, 0.45, seed=4, collection=pine_col)
@@ -827,7 +871,7 @@ def build(M, bike_parts):
     sign = matlib.pbr("M_Sign_Paint", (0.75, 0.40, 0.05), rough=0.5, scratches=0.4,
                       scratch_color=(0.25, 0.18, 0.12), dirt=0.3, dirt_mode='all')
     band = matlib.pbr("M_Marker_Black", (0.02, 0.02, 0.02), rough=0.5, dirt=0.3, dirt_mode='all')
-    trail_marker({"wood": wood, "sign": sign, "band": band}, (-1.75, -1.25, gz(-1.75, -1.25) - 0.15))
+    trail_marker({"wood": wood, "sign": sign, "band": band, "blue": M["blue"], "yellow": M["yellow"]}, (-1.75, -1.25, gz(-1.75, -1.25) - 0.15))
     z = gz(-3.4, 2.6)
     for k, (sc, dz) in enumerate(((0.32, 0.0), (0.26, 0.17), (0.20, 0.31), (0.15, 0.42), (0.10, 0.51))):
         place_rock(f"Cairn_{k}", rock_m if k % 2 else lichen, 20 + k * 1.7,
