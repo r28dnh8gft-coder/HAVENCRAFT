@@ -27,7 +27,7 @@ OUT = C.RENDER_DIR
 SHOTS = {
     "01_front34": dict(loc=(-5.2, -6.6, 1.35), target=(0.0, -0.25, 0.62), lens=55),
     "02_rear34": dict(loc=(5.0, 6.9, 1.55), target=(0.0, 0.25, 0.68), lens=55),
-    "03_side": dict(loc=(9.5, 0.0, 0.95), target=(0.0, 0.0, 0.70), lens=65),
+    "03_side": dict(loc=(12.0, 0.0, 0.95), target=(0.0, 0.0, 0.70), lens=58),
     "04_front": dict(loc=(0.0, -9.0, 1.05), target=(0.0, 0.0, 0.70), lens=65),
     "05_rear": dict(loc=(0.0, 9.0, 1.15), target=(0.0, 0.0, 0.75), lens=65),
     "06_top34": dict(loc=(-5.5, -5.0, 5.6), target=(0.0, 0.1, 0.4), lens=45),
@@ -222,7 +222,7 @@ def wire_setup():
     wb = wire.node_tree.nodes["Principled BSDF"]
     wb.inputs["Base Color"].default_value = (0.02, 0.06, 0.12, 1)
     wb.inputs["Emission Color"].default_value = (0.05, 0.35, 0.8, 1)
-    wb.inputs["Emission Strength"].default_value = 0.6
+    wb.inputs["Emission Strength"].default_value = 0.0
     for ob in list(bpy.data.collections["VOLTA_AeroX_MID"].all_objects):
         if ob.type != "MESH":
             continue
@@ -238,9 +238,10 @@ def wire_setup():
             s.link = "OBJECT"
             s.material = wire
         m = w.modifiers.new("Wire", "WIREFRAME")
-        m.thickness = 0.0016
+        m.thickness = 0.0022
         m.use_replace = True
-        m.use_even_offset = True
+        m.use_even_offset = False      # even offset spikes on sliver triangles after decimation
+        m.use_relative_offset = False
 
 
 def render(name, shot, pct=100):
