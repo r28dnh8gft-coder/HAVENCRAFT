@@ -4,3 +4,4 @@ export/
 renders/*.exr
 __pycache__/
 *.zip
+tools/node_modules/

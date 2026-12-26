@@ -1,0 +1,8 @@
+{
+  "name": "volta-aerox-tools",
+  "private": true,
+  "description": "glTF post-processing (Draco compression, validation) for the VOLTA Aero X exports",
+  "dependencies": {
+    "@gltf-transform/cli": "^4.1.0"
+  }
+}
