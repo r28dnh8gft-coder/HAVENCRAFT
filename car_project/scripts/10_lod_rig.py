@@ -38,6 +38,8 @@ import config as C
 import common as U
 
 SOURCE_COLS = ["Body", "Details", "Details_HD", "Wheels", "Interior", "Underbody", "Chassis", "Storage"]
+# custom-normal transfer from the dense mesh: off, the thin solidified shells confuse it
+TRANSFER_NORMALS = False
 TARGETS = {"HIGH": 280_000, "MID": 80_000, "LOW": 42_000}
 DOORS = ["Door_FL", "Door_FR", "Door_RL", "Door_RR"]
 WHEELS = ["FL", "FR", "RL", "RR"]
@@ -199,12 +201,20 @@ def tri_count(me):
 
 
 def decimate(ob, ratio):
+    """Collapse-decimate, then transfer the custom normals from the dense original so the
+    light-weight mesh shades like the high-poly surface (no waviness in reflections)."""
     if ratio >= 0.999:
         return
+    src = bpy.data.objects.new(ob.name + "_NormalSrc", ob.data.copy())
+    ob.users_collection[0].objects.link(src)
+    src.matrix_world = ob.matrix_world
+    smooth_normals(src.data)
     m = ob.modifiers.new("Decimate", "DECIMATE")
     m.decimate_type = "COLLAPSE"
     m.ratio = ratio
     m.use_collapse_triangulate = False
+    m.use_symmetry = True
+    m.symmetry_axis = "X"
     dg = bpy.context.evaluated_depsgraph_get()
     new = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     old = ob.data
@@ -212,6 +222,31 @@ def decimate(ob, ratio):
     ob.modifiers.remove(m)
     new.name = old.name
     bpy.data.meshes.remove(old)
+    smooth_normals(new)
+    if not TRANSFER_NORMALS:
+        me_src = src.data
+        bpy.data.objects.remove(src, do_unlink=True)
+        bpy.data.meshes.remove(me_src)
+        print(f"  decimate {ob.name}: ratio {ratio:.3f}")
+        return
+    dt = ob.modifiers.new("NormalTransfer", "DATA_TRANSFER")
+    dt.object = src
+    dt.use_loop_data = True
+    dt.data_types_loops = {"CUSTOM_NORMAL"}
+    dt.loop_mapping = "POLYINTERP_NEAREST"
+    dt.use_max_distance = True
+    dt.max_distance = 0.01
+    dg = bpy.context.evaluated_depsgraph_get()
+    fin = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    ob.modifiers.remove(dt)
+    old = ob.data
+    ob.data = fin
+    fin.name = old.name
+    bpy.data.meshes.remove(old)
+    me_src = src.data
+    bpy.data.objects.remove(src, do_unlink=True)
+    bpy.data.meshes.remove(me_src)
+    ob["normals_transferred"] = True
 
 
 def smooth_normals(me, angle=40):
@@ -267,17 +302,24 @@ def build_lod(lod, G):
         ob.matrix_world = pivot
         made[gname] = ob
     restore_subsurf(old)
-    # decimate to budget: groups above 3000 tris share one ratio
-    total = sum(tri_count(o.data) for o in made.values())
-    big = {k: o for k, o in made.items() if tri_count(o.data) > 3000}
-    small = total - sum(tri_count(o.data) for o in big.values())
+    # decimate to budget. The painted shell gets priority (weight 1.0) over wheels / steering parts
+    # (tread and spokes survive decimation well), so the hero surfaces stay smooth.
     target = TARGETS[lod]
-    if total > target and big:
-        ratio = max(0.05, (target - small) / max(sum(tri_count(o.data) for o in big.values()), 1))
+    big = {k: o for k, o in made.items() if tri_count(o.data) > 3000}
+    small = sum(tri_count(o.data) for k, o in made.items() if k not in big)
+    weight = lambda k: 0.45 if k.startswith(("Wheel_", "Steer_")) else 1.0
+    counts = {k: tri_count(o.data) for k, o in big.items()}
+    if small + sum(counts.values()) > target and big:
+        lo, hi = 0.0, 1.0 / min(weight(k) for k in big)
+        for _ in range(40):          # bisection on the base ratio
+            base = (lo + hi) / 2
+            got = small + sum(min(1.0, base * weight(k)) * n for k, n in counts.items())
+            lo, hi = (base, hi) if got < target else (lo, base)
         for k, o in big.items():
-            decimate(o, ratio)
+            decimate(o, max(0.03, min(1.0, lo * weight(k))))
     for o in made.values():
-        smooth_normals(o.data)
+        if not o.get("normals_transferred"):
+            smooth_normals(o.data)
     # hierarchy: wheels under steer pivots, everything under the root
     for k, o in made.items():
         if k.startswith("Wheel_") and f"Steer_{k[6:]}" in made:

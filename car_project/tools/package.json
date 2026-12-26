@@ -3,6 +3,8 @@
   "private": true,
   "description": "glTF post-processing (Draco compression, validation) for the VOLTA Aero X exports",
   "dependencies": {
-    "@gltf-transform/cli": "^4.1.0"
+    "@gltf-transform/cli": "^4.1.0",
+    "@google/model-viewer": "^4.4.0",
+    "three": "^0.183.2"
   }
 }

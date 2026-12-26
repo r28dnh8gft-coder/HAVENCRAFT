@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLTA Aero X — 3D Viewer</title>
+<!-- model-viewer and the Draco decoder are bundled in lib/, so the page also works offline -->
+<script>
+  self.ModelViewerElement = self.ModelViewerElement || {};
+  self.ModelViewerElement.dracoDecoderLocation = new URL('lib/draco/', location.href).href;
+</script>
+<script type="module" src="lib/model-viewer.min.js"></script>
+<style>
+  :root { --bg:#0d0f13; --panel:rgba(20,23,29,.78); --line:rgba(255,255,255,.09); --text:#e9ecf1; --mute:#8b93a1; --accent:#c9925a; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  model-viewer { width:100%; height:100%; --poster-color:transparent; background:radial-gradient(ellipse at 50% 60%, #2a2f38 0%, #0d0f13 70%); }
+  header { position:fixed; top:24px; left:28px; pointer-events:none; }
+  header h1 { margin:0; font-weight:300; letter-spacing:.32em; font-size:13px; color:var(--mute); }
+  header h2 { margin:4px 0 0; font-weight:600; font-size:30px; letter-spacing:.02em; }
+  header p { margin:6px 0 0; color:var(--mute); font-size:13px; }
+  .bar { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); display:flex; gap:18px; align-items:center;
+    padding:12px 18px; background:var(--panel); border:1px solid var(--line); border-radius:16px; backdrop-filter:blur(14px); }
+  .group { display:flex; gap:8px; align-items:center; }
+  .sep { width:1px; height:28px; background:var(--line); }
+  .swatch { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0;
+    outline-offset:3px; transition:transform .15s; }
+  .swatch:hover { transform:scale(1.08); }
+  .swatch[aria-pressed="true"] { border-color:var(--text); }
+  .btn { background:transparent; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 14px;
+    font:inherit; font-size:13px; cursor:pointer; }
+  .btn:hover { border-color:rgba(255,255,255,.3); }
+  .btn[aria-pressed="true"] { background:var(--text); color:#111; border-color:var(--text); }
+  .label { font-size:12px; color:var(--mute); min-width:92px; }
+  .hotspot { width:22px; height:22px; border-radius:50%; border:2px solid #fff; background:rgba(201,146,90,.9);
+    box-shadow:0 0 0 4px rgba(201,146,90,.25); cursor:pointer; padding:0; position:relative; }
+  .hotspot:not([data-visible]) { opacity:.15; }
+  .hotspot .note { display:none; position:absolute; left:30px; top:50%; transform:translateY(-50%); width:220px;
+    padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; color:var(--text);
+    font-size:12.5px; text-align:left; backdrop-filter:blur(12px); pointer-events:none; }
+  .hotspot .note b { display:block; font-size:13px; margin-bottom:2px; }
+  .hotspot:hover .note, .hotspot:focus .note { display:block; }
+  #ar-button { position:fixed; right:24px; bottom:24px; }
+  .specs { position:fixed; top:24px; right:28px; text-align:right; font-size:12.5px; color:var(--mute); line-height:1.7; }
+  .specs b { color:var(--text); font-weight:600; }
+  .progress { position:fixed; left:0; top:0; height:2px; background:var(--accent); width:0; transition:width .2s; }
+  @media (max-width:760px) {
+    .bar { flex-wrap:wrap; justify-content:center; width:calc(100% - 24px); gap:10px; bottom:12px; }
+    .sep, .label { display:none; } .specs { display:none; } header h2 { font-size:22px; }
+    #ar-button { bottom:auto; top:24px; }
+  }
+</style>
+</head>
+<body>
+<model-viewer id="car"
+  src="model/VOLTA_AeroX_web.glb"
+  ios-src="model/VOLTA_AeroX.usdz"
+  alt="VOLTA Aero X — електричний спортивний SUV-купе"
+  camera-controls touch-action="pan-y"
+  camera-orbit="-35deg 78deg 7.2m" min-camera-orbit="auto 10deg 3.2m" max-camera-orbit="auto 92deg 12m"
+  field-of-view="30deg" interpolation-decay="120"
+  shadow-intensity="1.1" shadow-softness=".8" exposure="1.0" tone-mapping="agx"
+  environment-image="neutral"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"
+  animation-name="DoorsOpen">
+
+  <button class="hotspot" slot="hotspot-light" data-position="0.66 0.78 2.33" data-normal="0 0 1">
+    <span class="note"><b>Світлова смуга LED</b>Суцільна денна смуга на всю ширину і тонкі проєкторні фари.</span></button>
+  <button class="hotspot" slot="hotspot-wheel" data-position="0.99 0.4 1.46" data-normal="1 0 0">
+    <span class="note"><b>Диски 21″, шини 265/40 R21</b>Аеро-вставки, двопоршневі супорти, спортивний протектор.</span></button>
+  <button class="hotspot" slot="hotspot-hood" data-position="0.25 1.0 1.6" data-normal="0 1 0">
+    <span class="note"><b>Передній багажник</b>Відкривайте кнопкою «Капот»: ванна з підсвіткою, сервісна кришка.</span></button>
+  <button class="hotspot" slot="hotspot-cabin" data-position="0 1.25 0.2" data-normal="0 1 0">
+    <span class="note"><b>Панорамний дах</b>Скло з керамічною фрит-смугою; у салоні — екрани 12,3″ + 14″.</span></button>
+  <button class="hotspot" slot="hotspot-battery" data-position="0.98 0.3 0" data-normal="1 0 0">
+    <span class="note"><b>Батарея в підлозі</b>Плаский піддон між осями, два електромотори — повний привід.</span></button>
+  <button class="hotspot" slot="hotspot-rear" data-position="0.6 0.98 -2.36" data-normal="0 0 -1">
+    <span class="note"><b>Задні ліхтарі</b>Суцільна червона смуга і спойлер з закрилком Ґерні.</span></button>
+
+  <button slot="ar-button" id="ar-button" class="btn">Переглянути в AR</button>
+  <div class="progress" slot="progress-bar"></div>
+</model-viewer>
+
+<header>
+  <h1>VOLTA</h1>
+  <h2>Aero X</h2>
+  <p>Electric sport SUV-coupé · 2026</p>
+</header>
+
+<div class="specs">
+  <div>Довжина <b>4 820 мм</b></div>
+  <div>Ширина <b>1 960 мм</b></div>
+  <div>Висота <b>1 580 мм</b></div>
+  <div>Колісна база <b>2 920 мм</b></div>
+</div>
+
+<div class="bar" role="toolbar" aria-label="Налаштування авто">
+  <div class="group" role="group" aria-label="Колір кузова">
+    <span class="label" id="color-name">Deep Blue</span>
+    <button class="swatch" style="background:#1a3d7a" data-paint="blue" aria-pressed="true" title="Deep Blue"></button>
+    <button class="swatch" style="background:#ecebe6" data-paint="pearl_white" aria-pressed="false" title="Pearl White"></button>
+    <button class="swatch" style="background:#5f6266" data-paint="matte_grey" aria-pressed="false" title="Matte Grey"></button>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <button class="btn" id="doors" aria-pressed="false">Двері</button>
+    <button class="btn" id="lights" aria-pressed="true">Світло</button>
+    <button class="btn" id="spots" aria-pressed="true">Підказки</button>
+  </div>
+</div>
+
+<script type="module">
+  const mv = document.querySelector('#car');
+
+  // ---- paint variants (linear sRGB, as in scripts/config.py PAINT_COLORS)
+  const PAINTS = {
+    blue:        { name: 'Deep Blue',   color: [0.010, 0.030, 0.110, 1], metal: 0.75, rough: 0.32 },
+    pearl_white: { name: 'Pearl White', color: [0.80, 0.80, 0.78, 1],    metal: 0.35, rough: 0.25 },
+    matte_grey:  { name: 'Matte Grey',  color: [0.12, 0.125, 0.13, 1],   metal: 0.75, rough: 0.55 },
+  };
+  function setPaint(key) {
+    const p = PAINTS[key];
+    const m = mv.model?.getMaterialByName('Paint_Body');
+    if (m) {
+      m.pbrMetallicRoughness.setBaseColorFactor(p.color);
+      m.pbrMetallicRoughness.setMetallicFactor(p.metal);
+      m.pbrMetallicRoughness.setRoughnessFactor(p.rough);
+    }
+    document.querySelector('#color-name').textContent = p.name;
+    document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paint === key)));
+  }
+  document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => setPaint(b.dataset.paint)));
+
+  // ---- doors / hood / trunk: the 'DoorsOpen' clip (0 = closed .. end = open), scrubbed both ways
+  let doorsOpen = false, anim = null;
+  mv.addEventListener('load', () => {
+    // start the clip once so its mixer action exists, then hold it at frame 0 and scrub manually
+    mv.play({ repetitions: 1 });
+    requestAnimationFrame(() => { mv.pause(); mv.currentTime = 0; });
+  });
+  document.querySelector('#doors').addEventListener('click', (e) => {
+    doorsOpen = !doorsOpen;
+    e.currentTarget.setAttribute('aria-pressed', String(doorsOpen));
+    const dur = mv.duration || 2, from = mv.currentTime, to = doorsOpen ? dur : 0;
+    const len = Math.abs(to - from) * 700, t0 = performance.now();
+    cancelAnimationFrame(anim);
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / Math.max(len, 1));
+      const s = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      mv.currentTime = from + (to - from) * s;
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  });
+
+  // ---- lights: emissive materials on / off
+  const LIGHTS = ['Light_Front_White', 'Light_Rear_Red', 'Light_Handle_White', 'Light_Ambient'];
+  const saved = {};
+  let lightsOn = true;
+  document.querySelector('#lights').addEventListener('click', (e) => {
+    lightsOn = !lightsOn;
+    e.currentTarget.setAttribute('aria-pressed', String(lightsOn));
+    for (const n of LIGHTS) {
+      const m = mv.model?.getMaterialByName(n);
+      if (!m) continue;
+      if (!(n in saved)) saved[n] = m.emissiveFactor.slice();
+      m.setEmissiveFactor(lightsOn ? saved[n] : [0, 0, 0]);
+    }
+  });
+
+  // ---- hotspots toggle
+  document.querySelector('#spots').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    document.querySelectorAll('.hotspot').forEach(h => h.style.display = on ? '' : 'none');
+  });
+
+  // ---- loading bar
+  mv.addEventListener('progress', (ev) => {
+    const bar = mv.querySelector('.progress');
+    bar.style.width = (ev.detail.totalProgress * 100) + '%';
+    if (ev.detail.totalProgress === 1) setTimeout(() => bar.style.opacity = 0, 400);
+  });
+</script>
+</body>
+</html>

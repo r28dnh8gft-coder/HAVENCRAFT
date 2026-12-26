@@ -12,6 +12,7 @@ export/
   fbx/VOLTA_AeroX_HIGH.fbx          + textures/ (path mode copy)
   obj/VOLTA_AeroX_HIGH.obj / .mtl   + textures/
   textures/                         full-resolution PBR + UI textures
+viewer/model/VOLTA_AeroX_web.glb    HIGH, Draco + WebP (for viewer/index.html)
 """
 import json
 import os
@@ -158,6 +159,15 @@ def main():
     else:
         print("gltf-transform not installed (cd tools && npm install): LOW left without Draco")
         os.replace(raw, low)
+    # 6. web viewer model: HIGH geometry, Draco + WebP 1024 textures (~4 MB), plus the usdz for iOS AR
+    vm = os.path.join(C.VIEWER_DIR, "model")
+    os.makedirs(vm, exist_ok=True)
+    if os.path.exists(cli):
+        subprocess.run([cli, "optimize", os.path.join(EX, "glb", "VOLTA_AeroX_HIGH.glb"),
+                        os.path.join(vm, "VOLTA_AeroX_web.glb"), "--compress", "draco", "--texture-compress", "webp",
+                        "--texture-size", "1024", "--simplify", "false", "--instance", "false", "--join", "false",
+                        "--flatten", "false", "--prune", "false", "--palette", "false"], check=True)
+    shutil.copy2(os.path.join(EX, "usdz", "VOLTA_AeroX.usdz"), os.path.join(vm, "VOLTA_AeroX.usdz"))
     sizes = {}
     for root, _, files in os.walk(EX):
         for f in files:
